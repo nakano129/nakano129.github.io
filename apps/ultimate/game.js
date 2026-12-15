@@ -11,7 +11,7 @@ $('countRule').checked=saved.countRule===true;
 for(const k of ['level','limit','speed'])if([...$(k).options].some(o=>o.value===saved[k]))$(k).value=saved[k];
 const advancePoint=(w,dir)=>w.x*dir;
 const side=n=>n===0?'あなた':'CPU';
-const facing=n=>n===0?g.dir:-g.dir;
+const facing=n=>n===0?1:-1;
 const opponent=t=>1-t;
 function say(s){$('notice').textContent=s;}
 function move(p,to,v,dt){
@@ -27,17 +27,38 @@ function nearest(arr,pos){return arr.reduce((a,b)=>!a||R.dist(b,pos)<R.dist(a,po
 function newMatch(){
  const config={level:$('level').value,limit:$('limit').value,speed:$('speed').value,countRule:$('countRule').checked};
  try{localStorage.setItem('nakano-ultimate-1',JSON.stringify(config));}catch{}
- g={dir:1,score:[0,0],limit:Number(config.limit),speed:Number(config.speed),prof:profiles[config.level],countRule:config.countRule,phase:'hold',paused:false,turn:0,stall:0,chain:0,disc:null,manual:null,track:false,players:[]};
+ g={score:[0,0],limit:Number(config.limit),speed:Number(config.speed),prof:profiles[config.level],countRule:config.countRule,phase:'hold',paused:false,turn:0,stall:0,chain:0,disc:null,manual:null,track:false,players:[]};
  clock=0;acc=0;uiKey='';$('setup').hidden=true;$('game').hidden=false;
- formation(0);say('青があなたです。空いている味方をタップしてパス！');refresh();
+ formation(1);
  $('game').scrollIntoView({block:'start'});
 }
-function formation(t){
- g.turn=t;g.players=[0,1].map(team=>[0,1,2].map(i=>({
-  team,i,x:facing(team)===1?235+(i===0?-35:0):565+(i===0?35:0),y:240+(i===0?0:i===1?-113:113)
- })));
- const h=g.players[t][0];h.x=facing(t)===1?186:614;
- possess(h);g.chain=0;
+function formation(throwing){
+ g.turn=1-throwing;g.phase='lineup';g.stall=0;g.chain=0;g.f=null;g.holder=null;g.manual=null;g.track=false;
+ g.players=[0,1].map(team=>[0,1,2].map((i)=>({team,i,x:team===0?(i===0?115:126):(i===0?685:674),y:[240,140,340][i]})));
+ const thrower=g.players[throwing][0],receiver=g.players[1-throwing][0];
+ g.pull={throwing,thrower,receiver,from:{x:thrower.x,y:thrower.y},to:{x:receiver.team===0?178:622,y:240},start:null,dur:2.4};
+ g.disc=thrower;
+ say(side(throwing)+'が自陣からスローオフ。両チームがエンドゾーンで待ちます。'); refresh();
+}
+function startPull(){
+ if(!g||g.paused||g.phase!=='lineup')return;
+ g.pull.start=clock;g.phase='pull';
+ say(side(g.pull.throwing)+'がスローオフ！ '+side(g.turn)+'がディスクを受けて攻撃します。');refresh();
+}
+function flyPull(dt){
+ const p=g.pull,t=R.bound((clock-p.start)/p.dur,0,1);
+ g.disc=lerp(p.from,p.to,t);
+ // Both teams may enter the field only after release.
+ move(p.receiver,p.to,110,dt);
+ for(const q of g.players.flat()){
+  if(q===p.receiver)continue;
+  const qx=q.team===g.turn?(q.team===0?286:514):(q.team===0?535:265);
+  move(q,{x:qx,y:[240,140,340][q.i]},q.team===g.turn?84:95,dt);
+ }
+ if(t>=1){
+  Object.assign(p.receiver,p.to);g.pull=null;possess(p.receiver);
+  say(side(p.receiver.team)+'が拾って攻撃開始。ディスクを持つ選手は止まります。');
+ }
 }
 function possess(p){
  g.phase='hold';g.f=null;g.turn=p.team;g.holder=p;g.holdAt=clock;g.stall=0;g.manual=null;g.track=false;g.routes=new Map();
@@ -85,7 +106,7 @@ function playerPass(i){if(g?.turn===0&&g.phase==='hold')throwTo(g.players[0][i],
 function onGoal(team){
  g.score[team]++;
  if(g.score[team]>=g.limit){g.phase='end';say(side(team)+'の勝ち！ エンドゾーンでキャッチして試合終了。');}
- else{g.phase='point';g.after=clock+1.7;g.next=1-team;say(side(team)+'が1点！ エンドゾーンでキャッチ。次は反対側へ攻めます。');}
+ else{g.phase='point';g.after=clock+1.7;g.next=team;say(side(team)+'が1点！ 次は得点したチームのスローオフです。');}
  refresh();
 }
 function switchDisc(reason,p,first=null){
@@ -127,7 +148,9 @@ function moveAll(dt){
 function sim(dt){
  if(!g||g.paused||g.phase==='end')return;
  clock+=dt;
- if(g.phase==='point'){if(clock>=g.after){g.dir*=-1;formation(g.next);say(side(g.next)+'の攻撃。エンドゾーンが反対になりました。');}return;}
+ if(g.phase==='point'){if(clock>=g.after)formation(g.next);return;}
+ if(g.phase==='lineup')return;
+ if(g.phase==='pull'){flyPull(dt);return;}
  if(g.phase==='hold'){
   moveAll(dt);
   const h=g.holder,marked=g.players[1-g.turn].some(p=>R.dist(p,h)<65);
@@ -165,12 +188,15 @@ function chase(){
 function auto(){if(g?.turn===1){g.manual=null;g.track=false;say('自動マークに戻しました。');refresh();}}
 function refresh(){
  if(!g)return;
- const key=[g.phase,g.turn,g.score.join(','),g.paused,g.dir,g.holder?.i,g.track].join('|');
+ const key=[g.phase,g.turn,g.score.join(','),g.paused,g.holder?.i,g.track].join('|');
  if(key!==uiKey){
   uiKey=key;$('you').textContent=g.score[0];$('cpu').textContent=g.score[1];$('target').textContent=g.limit+'点先取';
-  $('attack').textContent=g.phase==='end'?'試合終了':g.phase==='point'?'攻める向きが交代':g.paused?'一時停止中':side(g.turn)+'の攻撃 '+(facing(g.turn)===1?'→':'←');
-  $('offense').hidden=g.turn!==0||g.phase==='end'||g.phase==='point';$('defense').hidden=g.turn!==1||g.phase==='end'||g.phase==='point';
-  buttons.forEach((b,i)=>b.disabled=g.paused||g.phase!=='hold'||g.holder.i===i);
+  $('attack').textContent=g.phase==='end'?'試合終了':g.paused?'一時停止中':g.phase==='point'?'得点！':(g.phase==='lineup'||g.phase==='pull')?'スローオフ':side(g.turn)+'の攻撃 '+(facing(g.turn)===1?'→':'←');
+  const live=g.phase==='hold'||g.phase==='flight';
+  $('offense').hidden=g.turn!==0||!live;$('defense').hidden=g.turn!==1||!live;
+  $('pull-button').hidden=g.phase!=='lineup';$('pull-button').disabled=g.paused;
+  $('pull-button').textContent=g.pull?.throwing===1?'CPUのスローオフを開始 [Space]':'スローオフを投げる [Space]';
+  buttons.forEach((b,i)=>b.disabled=g.paused||g.phase!=='hold'||g.holder?.i===i);
   $('chase').disabled=g.paused||g.phase!=='flight'||g.track;
   $('pause').textContent=g.paused?'再開':'一時停止';$('pause').disabled=g.phase==='end';
  }
@@ -185,25 +211,26 @@ function disc(p,y,scale=1){c.beginPath();c.ellipse(p.x,y,10*scale,5.5*scale,.12,
 function draw(){
  c.fillStyle='#144837';c.fillRect(0,0,800,480);
  for(let i=0;i<9;i++){c.fillStyle=i%2?'#26704f':'#286a50';c.fillRect(F.left+i*81,F.top,81,F.bottom-F.top);}
- const dir=facing(0),blueX=dir===1?F.right-F.end:F.left,orangeX=dir===1?F.left:F.right-F.end;
+ const blueX=F.left,orangeX=F.right-F.end;
  c.fillStyle='#78bcff50';c.fillRect(blueX,F.top,F.end,F.bottom-F.top);c.fillStyle='#ff9e5e50';c.fillRect(orangeX,F.top,F.end,F.bottom-F.top);
  c.strokeStyle='#f8f9df';c.lineWidth=2.4;c.strokeRect(F.left,F.top,F.right-F.left,F.bottom-F.top);
  [F.left+F.end,F.right-F.end,400].forEach((x,i)=>{c.setLineDash(i===2?[5,7]:[]);line({x,y:F.top},{x,y:F.bottom},'#dbecda',i===2?1.4:2.4);});c.setLineDash([]);
- c.font='bold 19px system-ui';c.textAlign='center';c.fillStyle=BLUE;c.fillText('青のゴール',blueX+F.end/2,72);c.fillStyle=ORANGE;c.fillText('CPUゴール',orangeX+F.end/2,72);
+ c.font='bold 19px system-ui';c.textAlign='center';c.fillStyle=BLUE;c.fillText('青の自陣',blueX+F.end/2,68);c.fillStyle=ORANGE;c.fillText('CPUの自陣',orangeX+F.end/2,68);
+ c.font='bold 13px system-ui';c.fillStyle='#f7f9ed';c.fillText('← CPUが得点',blueX+F.end/2,86);c.fillText('青が得点 →',orangeX+F.end/2,86);
  if(g.phase==='hold'&&g.turn===0){
   for(const p of g.players[0])if(p!==g.holder){const tar=suggestion(p);c.setLineDash([3,7]);line(g.holder,tar,coverage(g.holder,tar,0)<31?'#ffcd84b0':'#e7ffb391',2.2);c.setLineDash([]);circ(tar,4,'#e8ffac');}
  }
- if(g.f){const f=g.f;c.setLineDash([3,6]);line(f.from,f.to,'#ffffbdd0',2);c.setLineDash([]);circ(f.to,5,'#fff6a3','#2d4a39');}
+ if(g.f||g.pull){const f=g.f||g.pull;c.setLineDash(g.pull?[7,8]:[3,6]);line(f.from,f.to,'#ffffbdd0',2);c.setLineDash([]);circ(f.to,5,'#fff6a3','#2d4a39');}
  for(const p of g.players.flat()){
   const color=p.team===0?BLUE:ORANGE;
-  if(p===g.holder&&g.phase==='hold')circ(p,24,'#e5ff6d',DARK);
+  if(p===g.holder&&g.phase==='hold'||g.phase==='lineup'&&p===g.pull?.thrower)circ(p,24,'#e5ff6d',DARK);
   circ(p,17,color,DARK);c.fillStyle='#173032';c.font='bold 18px system-ui';c.fillText(String(p.i+1),p.x,p.y+6);
  }
- if(g.disc){const t=g.f?R.bound((clock-g.f.start)/g.f.dur,0,1):0,h=g.f?Math.sin(t*Math.PI)*(g.f.lob?68:22):0;disc({x:g.disc.x+(g.f?0:14)},g.disc.y-5-h,g.f?1+.005*h:1);}
+ if(g.disc){const arc=g.phase==='pull'?g.pull:g.f,t=arc?R.bound((clock-arc.start)/arc.dur,0,1):0,h=arc?Math.sin(t*Math.PI)*(g.phase==='pull'?91:arc.lob?68:22):0;disc({x:g.disc.x+(arc?0:14)},g.disc.y-5-h,arc?1+.005*h:1);}
  if(g.phase==='end'||g.paused){c.fillStyle='#092b28c7';c.fillRect(0,0,800,480);c.fillStyle=WHITE;c.font='bold 42px system-ui';c.fillText(g.paused?'一時停止':side(g.score[0]>g.score[1]?0:1)+'の勝ち！',400,245);}
 }
 const esc=()=>{if(!g||g.phase==='end')return;g.paused=!g.paused;refresh();};
-$('start').onclick=newMatch;$('back').onclick=()=>{g=null;$('game').hidden=true;$('setup').hidden=false;$('start').focus();};$('pause').onclick=esc;
+$('start').onclick=newMatch;$('pull-button').onclick=startPull;$('back').onclick=()=>{g=null;$('game').hidden=true;$('setup').hidden=false;$('start').focus();};$('pause').onclick=esc;
 buttons.forEach(b=>b.onclick=()=>playerPass(+b.dataset.pass));$('chase').onclick=chase;$('mark').onclick=auto;
 cv.addEventListener('pointerup',e=>{
  if(!g||g.paused)return;
@@ -218,7 +245,7 @@ cv.addEventListener('pointerup',e=>{
 document.addEventListener('keydown',e=>{
  if(!g||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,button,summary,a'))return;
  if(/^[123]$/.test(e.key)){e.preventDefault();playerPass(Number(e.key)-1);}
- if(e.key===' '){e.preventDefault();chase();}
+ if(e.key===' '){e.preventDefault();if(g.phase==='lineup')startPull();else chase();}
  if(e.key.toLowerCase()==='a')auto();
  if(e.key==='Escape')esc();
 });
