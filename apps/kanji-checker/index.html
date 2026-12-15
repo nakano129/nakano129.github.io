@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'">
+<title>NAKANO 漢字チェッカー</title>
+<link rel="stylesheet" href="fonts/font.css"><link rel="stylesheet" href="app.css">
+<script defer src="storage.js"></script><script defer src="vendor/kuromoji.js"></script><script defer src="grades.js"></script><script defer src="engine.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="wrap"><a href="../../index.html">NAKANO LAB.</a><small>Ver.1.0</small><h1 data-t="title"></h1></div></header>
+<main class="wrap">
+<section class="card" aria-labelledby="setting-title">
+<h2 id="setting-title" data-t="settings"></h2>
+<div class="settings">
+<label><span data-t="grade"></span><select id="grade"></select></label>
+<label><span data-t="scope"></span><select id="scope"></select></label>
+<label><span data-t="ruby"></span><select id="rubymode"></select></label>
+<label><span data-t="size"></span><select id="size"><option>20</option><option>24</option><option>28</option><option>32</option></select></label>
+</div>
+<div id="custom" hidden><p data-t="customhelp"></p><div class="row"><button id="all" data-t="all"></button><button id="none" data-t="none"></button></div><div id="checks" class="checks"></div></div>
+</section>
+<section class="card" aria-labelledby="editor-title">
+<div class="row spread"><h2 id="editor-title"><label for="essay" data-t="essay"></label></h2><span id="count"></span></div>
+<textarea id="essay" class="textbook" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="soft"></textarea>
+<div class="row actions"><button id="check" class="primary"></button><button id="clear" data-t="clear"></button><button id="copy" data-t="copy"></button></div>
+<p id="saveStatus" role="status"></p><p class="muted" data-t="privacy"></p>
+</section>
+<section id="result" class="card" aria-labelledby="result-title" hidden>
+<h2 id="result-title" tabindex="-1" data-t="result"></h2><p id="summary" aria-live="polite"></p><p id="legend" data-t="legend"></p>
+<div id="out" class="textbook output"></div>
+<div id="done" class="done" hidden><strong data-t="done"></strong><p data-t="notproof"></p></div>
+</section>
+<section class="card" aria-labelledby="history-title">
+<h2 id="history-title" data-t="history"></h2><div class="row"><label class="grow"><span data-t="search"></span><input type="search" id="search"></label><button id="erase" data-t="erase"></button></div>
+<div id="history" class="history"></div><button id="more" data-t="more" hidden></button>
+</section>
+<details class="card"><summary data-t="readinglist"></summary><div id="readings"></div></details>
+</main>
+<dialog id="modal"><div id="modalBody"></div></dialog>
+</body></html>
