@@ -1,3 +1,56 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>100マス計算</title><style>*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#172b45;margin:0;padding:16px}main{max-width:850px;margin:auto}h1{margin:0 0 12px}button,select{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:8px;background:white}button{cursor:pointer}#start,#grade{background:#1759a8;color:white}table{width:100%;table-layout:fixed;border-collapse:collapse;background:white}th,td{border:1px solid #94a3b8;text-align:center;height:clamp(34px,6vw,54px);padding:0}th{background:#dbeafe}td button{width:100%;height:100%;padding:0;border:0;border-radius:0;font-size:clamp(14px,3vw,24px)}td button.active{outline:3px solid #2563eb;outline-offset:-3px;background:#eff6ff}td button.good{background:#dcfce7}td button.bad{background:#fee2e2}#keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:12px 0}#keys button{font-size:20px;padding:10px 0}#status{min-height:1.5em;font-weight:bold}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}</style><main><h1>100マス計算</h1><div class="bar"><select id="mode" aria-label="計算の種類"><option value="add">足し算</option><option value="mul">掛け算</option></select><button id="start">スタート</button><button id="grade" disabled>採点する</button><strong id="time">0.0 秒</strong></div><div id="best"></div><p id="status" aria-live="polite">スタートを押してください。</p><table id="board" aria-label="100マス計算表"></table><div id="keys"></div><p>数字を押して入力し、「次へ」で次のマスへ進みます。マスを押して移動することもできます。</p></main><script>
-const $=id=>document.getElementById(id);let rows=[],cols=[],answers=[],cells=[],active=0,running=false,started=0,timer,mode='add';const fmt=n=>(n/1000).toFixed(1)+' 秒';function shuffle(){let a=Array.from({length:10},(_,i)=>i);for(let i=9;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function best(){try{return localStorage.getItem('100math-'+$('mode').value)}catch(e){return null}}function showBest(){$('best').textContent='自己ベスト（100点）：'+(best()?fmt(Number(best())):'未記録')};function select(i){if(!running)return;active=Math.max(0,Math.min(99,i));cells.forEach((b,j)=>b.classList.toggle('active',j===active))}function build(){rows=shuffle();cols=shuffle();answers=Array(100).fill('');cells=[];let t=$('board');t.innerHTML='';for(let r=-1;r<10;r++){let tr=t.insertRow();for(let c=-1;c<10;c++){if(r<0||c<0){let th=document.createElement('th');th.textContent=r<0&&c<0?(mode==='add'?'+':'×'):r<0?cols[c]:rows[r];tr.append(th)}else{let td=tr.insertCell(),b=document.createElement('button'),i=r*10+c;b.setAttribute('aria-label',`${r+1}行${c+1}列`);b.onclick=()=>select(i);b.disabled=!running;td.append(b);cells.push(b)}}}}function key(k){if(!running)return;if(k==='次へ'){select(active+1);return}if(k==='戻る'){select(active-1);return}if(k==='消す')answers[active]=answers[active].slice(0,-1);else if(answers[active].length<2)answers[active]+=k;cells[active].textContent=answers[active];$('status').textContent=answers.filter(x=>x!=='').length+' / 100 マス'}for(let k of ['1','2','3','4','5','消す','6','7','8','9','0','次へ','戻る']){let b=document.createElement('button');b.textContent=k;b.onclick=()=>key(k);$('keys').append(b)}$('start').onclick=()=>{if(running&&!confirm('今の計算をやり直しますか？'))return;clearInterval(timer);mode=$('mode').value;running=true;build();select(0);started=performance.now();$('time').textContent=fmt(0);timer=setInterval(()=>$('time').textContent=fmt(performance.now()-started),100);$('grade').disabled=false;$('mode').disabled=true;$('status').textContent='0 / 100 マス'};$('grade').onclick=()=>{if(!running)return;if(answers.some(x=>x==='')&&!confirm('空欄があります。採点しますか？'))return;let elapsed=performance.now()-started;running=false;clearInterval(timer);$('time').textContent=fmt(elapsed);let score=0;cells.forEach((b,i)=>{let r=rows[Math.floor(i/10)],c=cols[i%10],v=mode==='add'?r+c:r*c,ok=answers[i]!==''&&Number(answers[i])===v;score+=Number(ok);b.className=ok?'good':'bad';b.disabled=true});$('status').textContent=score+' / 100 点';if(score===100&&(!best()||elapsed<Number(best()))){try{localStorage.setItem('100math-'+mode,String(elapsed))}catch(e){$('status').textContent+='（記録を保存できませんでした）'}}$('grade').disabled=true;$('mode').disabled=false;showBest()};$('mode').onchange=()=>{mode=$('mode').value;build();showBest()};document.addEventListener('keydown',e=>{if(!running)return;let k=e.key;if(/^\d$/.test(k)||['Enter','Backspace','ArrowRight','ArrowLeft'].includes(k)){e.preventDefault();key(({Enter:'次へ',Backspace:'消す',ArrowRight:'次へ',ArrowLeft:'戻る'})[k]||k)}});build();showBest();
-</script></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#163e53">
+<title>50マス計算 | NAKANO LAB.</title>
+<link rel="stylesheet" href="style.css?v=50-1">
+<script defer src="game.js?v=50-1"></script>
+</head>
+<body>
+<header class="mast"><div class="shell"><a href="../../index.html">← NAKANO LAB.</a><span>算数のれんしゅう</span></div></header>
+<main class="shell">
+<section id="home" aria-labelledby="home-title">
+  <div class="intro"><p class="eyebrow">足す・引く・かける・わる</p><h1 id="home-title" tabindex="-1">50マス計算</h1><p>やりたいコースをえらぼう。1コース50問、答えは3つから。</p></div>
+  <div class="overview">
+    <div><strong id="progress-title">0 / 4 コース完了</strong><p id="progress-note">4コースの合計で180問以上正解したら、先生に見せる画面が出ます。</p></div>
+    <button id="show-teacher" class="primary" type="button" hidden>先生に見せる</button>
+  </div>
+  <div id="courses" class="cards"></div>
+  <div class="home-tools"><button id="new-lesson" type="button" class="quiet" hidden>新しく始める（今回の記録を消す）</button><p id="storage-note" role="status"></p></div>
+</section>
+
+<section id="play" hidden aria-labelledby="play-title">
+  <div class="play-bar"><div><p class="eyebrow">50マス計算</p><h2 id="play-title" tabindex="-1"></h2></div><div class="play-meta"><strong id="progress"></strong><span id="clock">0.0秒</span><button id="cancel" type="button" class="quiet">中断</button></div></div>
+  <div class="play-layout">
+    <div class="worksheet"><table id="board" aria-label="5行10列の計算表"></table></div>
+    <div id="question-box" class="question">
+      <p id="prompt-label">答えをえらぼう</p>
+      <div id="expression" aria-live="polite" aria-atomic="true"></div>
+      <div id="choices" class="choices" role="group" aria-label="答えの選択肢"></div>
+      <p class="hint">タップ、またはキーボードの <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="result panel" hidden aria-labelledby="result-title">
+  <p class="eyebrow">コースの結果</p><h2 id="result-title" tabindex="-1"></h2>
+  <p class="score"><strong id="course-score"></strong><span id="course-time"></span></p>
+  <p id="result-note"></p>
+  <div class="actions"><button id="next-course" type="button" class="primary">つぎのコースへ</button><button id="retry" type="button">このコースをもう一度</button><button id="result-home" type="button" class="quiet">コース一覧へ</button></div>
+  <details id="review" hidden><summary>まちがえた問題を見直す</summary><ol id="mistakes"></ol></details>
+</section>
+
+<section id="teacher" class="teacher panel" hidden aria-labelledby="teacher-title">
+  <span class="medal" aria-hidden="true">✓</span><p class="eyebrow">4コース完了</p>
+  <h2 id="teacher-title" tabindex="-1">先生、終わりました！</h2>
+  <p class="teacher-score"><strong id="teacher-percent"></strong><span id="teacher-raw"></span></p>
+  <ul id="teacher-courses" aria-label="コース別の結果"></ul>
+  <p>この画面を先生に見せてください。</p>
+  <button id="teacher-home" type="button">コース一覧へ</button>
+  <button id="last-result" type="button" class="quiet" hidden>直前のコースを見直す</button>
+</section>
+</main>
+</body>
+</html>
