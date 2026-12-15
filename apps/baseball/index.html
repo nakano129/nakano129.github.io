@@ -1,26 +1,31 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#122b26"><title>NAKANO BASEBALL | Ver.1.0</title><link rel="stylesheet" href="style.css"><script src="rules.js" defer></script><script src="game.js" defer></script></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#122b26"><title>NAKANO BASEBALL | Ver.1.1</title><link rel="stylesheet" href="style.css?v=1.1"><script src="rules.js?v=1.1" defer></script><script src="game.js" defer></script></head>
 <body>
-<header class="mast"><div class="frame"><a href="../../index.html">‹ NAKANO LAB.</a><span>体育・スポーツ ｜ Ver.1.0</span></div></header>
+<header class="mast"><div class="frame"><a href="../../index.html">‹ NAKANO LAB.</a><span>体育・スポーツ ｜ Ver.1.1</span></div></header>
 <main class="frame">
 <section class="intro"><div class="eyebrow">PLAY & LEARN</div><h1>NAKANO <em>BASEBALL</em></h1><p>打って、走って、守って。試合をしながら野球のルールを覚えよう。</p></section>
 <section id="setup" class="box">
 <h2>試合をはじめる</h2>
 <form id="start-form">
 <div class="options">
+<label>対戦モード <select id="mode"><option value="cpu">ひとりで（対CPU）</option><option value="duel">ふたりで（同じ端末）</option></select></label>
 <label>イニング <select id="innings"><option>1</option><option>3</option><option>5</option><option>7</option><option>9</option></select></label>
-<label>CPUの強さ <select id="cpu"><option value="easy">初級</option><option value="normal">中級</option><option value="hard">上級</option></select></label>
+<label id="cpu-option">CPUの強さ <select id="cpu"><option value="easy">初級</option><option value="normal">中級</option><option value="hard">上級</option></select></label>
 </div>
-<h3>選手を3人作ろう</h3><p class="muted" id="player-help">ミートは打ちやすさ、パワーは飛距離、走力は走る速さ。各1～7、3つの合計を9にします。</p>
+<h3 id="team-a-setup">選手を3人作ろう</h3><p class="muted" id="player-help">ミートは打ちやすさ、パワーは飛距離、走力は走る速さ。各1～7、3つの合計を9にします。</p>
 <div id="players" class="players"></div>
+<section id="team-b-setup" hidden><h3>チームB（後攻）の選手を3人作ろう</h3><div id="opponents" class="players"></div></section>
 <p id="form-error" role="alert"></p><button class="primary action" type="submit">プレイボール</button>
 <p class="muted footnote">選手・設定はこのブラウザに保存されます。データは送信しません。</p>
 </form></section>
 <section id="game" hidden aria-label="試合">
 <div class="game-head"><div><span class="eyebrow">LIVE GAME</span><h2 id="half"></h2></div><button id="restart">試合を終了</button></div>
 <div id="scoreboard" class="scoreboard" aria-label="得点板"></div>
+<div id="duel-layout" hidden><button id="rotate-duel" type="button" aria-pressed="false">チームBの表示を上下反転</button><span>端末をはさんで向かい合うときに使えます。</span></div>
 <div class="game-grid">
-<div class="box field-box"><div class="field-top"><strong id="role"></strong><span id="batter"></span></div>
+<section id="duel-a" class="box seat seat-a" hidden aria-label="チームA専用操作"></section>
+<section id="duel-b" class="box seat seat-b" hidden aria-label="チームB専用操作"></section>
+<div class="box field-box"><div class="field-top"><strong id="role"></strong><span id="compact-score" hidden></span><span id="batter"></span></div>
 <div id="field-wrap"><canvas id="diamond" width="640" height="510" aria-label="野球場"></canvas>
 <div id="base-buttons" aria-label="送球先"><button data-base="2" aria-label="二塁へ送球">二</button><button data-base="1" aria-label="一塁へ送球">一</button><button data-base="3" aria-label="三塁へ送球">三</button><button data-base="4" aria-label="本塁へ送球">本</button></div>
 </div><p id="field-guide" class="muted">棒人間は野手、黄色の丸は走者。打球は点線でたどれます。</p></div>
@@ -39,8 +44,10 @@
 <details id="settings" class="box"><summary>設定・練習アシスト</summary>
 <div class="options">
 <label>ゲームの速さ <select id="speed"><option value=".5">ゆっくり（0.5倍）</option><option value="1">ふつう（1倍）</option></select></label>
-<label>守備 <select id="field"><option value="auto">オート</option><option value="manual">マニュアル</option></select></label>
-<label>走塁 <select id="run"><option value="auto">オート</option><option value="manual">マニュアル</option></select></label>
+<label id="cpu-field-setting">守備 <select id="field"><option value="auto">オート</option><option value="manual">マニュアル</option></select></label>
+<label id="cpu-run-setting">走塁 <select id="run"><option value="auto">オート</option><option value="manual">マニュアル</option></select></label>
+<label id="duel-field-setting" hidden>対人戦の守備 <select id="duel-field"><option value="manual">マニュアル</option><option value="auto">送球・タッチを自動</option></select></label>
+<label id="duel-run-setting" hidden>対人戦の走塁 <select id="duel-run"><option value="manual">マニュアル</option><option value="auto">走塁を自動</option></select></label>
 <label class="check"><input id="arrows" type="checkbox">進塁義務の矢印を表示</label>
 <label class="check"><input id="assist" type="checkbox">投球アシスト（練習）</label>
 </div>
@@ -48,9 +55,10 @@
 <p class="muted footnote">練習機能を使った試合は練習扱いになります。速さとオート設定はいつでも変更できます。</p>
 </details>
 <details class="box"><summary>あそび方・このゲームのルール</summary>
+<h3>ふたりで遊ぶ</h3><p>チームAが先攻、チームBが後攻。各チームは自分のパネルを使い、3アウトで役割が交代します。守備側が3×3のゾーンか枠外のコースを選ぶと、すぐに投球します。中央の金色の線で打つのが目安です。各ボタンにキーボードの割り当てを表示しています。</p>
 <h3>攻撃</h3><p>ゲージの球が金色のミート線に来たら「打つ」。3ストライクで三振、4ボールで四球。2ストライクからファウルを打っても三振にはなりません。</p>
 <p>フェアなら打者は自動で一塁へ。進塁義務がある走者も次の塁へ向かいます。フライが捕られたら、塁を離れていた走者は元の塁に戻ります。タッチアップボタンで、戻ってから次の塁へ挑戦できます。</p>
 <h3>守備</h3><p>四角いストライクゾーンか、その少し外を選んで投球。野手の移動と捕球は自動です。手動では、次へ進まなければならない走者の先の塁に送球。進塁義務がなければ、塁の近くまで送球した後、塁を離れている走者に「タッチ」。フライ後にまだ戻っていない走者は、元の塁に送球してアピールできます。</p>
-<h3>簡略化したルール</h3><p>あなたは先攻。規定回が終わって同点なら引き分けです。後攻が最終回に勝ち越したら試合終了です。選手3人は能力のひな型で、同じ選手が複数の走者になることがあります。</p><p>インフィールドフライ、振り逃げ、盗塁、バント、死球、ボーク、暴投、送球が場外に出た場合の進塁、第四アウトのアピール、塁の踏み忘れとオーバーランは扱いません。守備のタッチは送球先の塁付近に限ります。</p>
+<h3>簡略化したルール</h3><p>対CPUではあなたが先攻です。規定回が終わって同点なら引き分けです。後攻が最終回に勝ち越したら試合終了です。選手3人は能力のひな型で、同じ選手が複数の走者になることがあります。</p><p>インフィールドフライ、振り逃げ、盗塁、バント、死球、ボーク、暴投、送球が場外に出た場合の進塁、第四アウトのアピール、塁の踏み忘れとオーバーランは扱いません。守備のタッチは送球先の塁付近に限ります。</p>
 </details>
-</main><footer class="frame">NAKANO LAB. ｜ BASEBALL Ver.1.0</footer></body></html>
+</main><footer class="frame">NAKANO LAB. ｜ BASEBALL Ver.1.1</footer></body></html>

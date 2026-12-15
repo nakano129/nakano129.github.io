@@ -12,6 +12,10 @@ function result(team,caught,p,dir){
  return {kind:inGoal(p,dir)?'score':'pass',team};
 }
 const stallCount=(old,dt,marked)=>marked?old+dt:0;
-const api={field,bound,dist,inside,inGoal,restart,result,stallCount};
+const validSkills=a=>a.length===3&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=5)&&a[0]+a[1]+a[2]===9;
+const catchRate=skill=>[.80,.85,.90,.95,1][bound(skill,1,5)-1];
+const canCatch=(skill,roll=Math.random())=>roll<catchRate(skill);
+const canCut=(age,progress,height,reach,gap)=>age>=.28&&progress>.18&&height<23&&gap<=reach;
+const api={field,bound,dist,inside,inGoal,restart,result,stallCount,validSkills,catchRate,canCatch,canCut};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.UltRules=api;
 })(globalThis);
