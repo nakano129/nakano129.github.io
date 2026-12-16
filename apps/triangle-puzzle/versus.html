@@ -2,11 +2,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172b40">
 <title>コンピュータと対戦 | 三角形図形パズル</title>
 <link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="versus.css">
-<script defer src="engine.js"></script><script defer src="duel.js"></script><script defer src="bot.js"></script><script defer src="versus.js"></script>
+<script defer src="engine.js"></script><script defer src="duel.js"></script><script defer src="bot.js"></script><script defer src="vendor/peerjs.min.js"></script><script defer src="online.js"></script><script defer src="versus.js"></script>
 </head><body>
 <header class="top"><div><a href="../../">NAKANO LAB.</a> / <ruby>算数<rt>さんすう</rt></ruby></div><a href="index.html" class="version">モードをえらぶ</a></header>
 <main class="duel">
- <div class="intro duel-intro"><h1>コンピュータと<ruby>対戦<rt>たいせん</rt></ruby></h1><span id="mode-caption" hidden></span></div>
+ <div class="intro duel-intro"><h1 id="versus-title">コンピュータと<ruby>対戦<rt>たいせん</rt></ruby></h1><span id="mode-caption" hidden></span></div>
+ <section class="pane setup online-entry" id="online-entry" hidden>
+  <h2>オンライン<ruby>対戦<rt>たいせん</rt></ruby></h2>
+  <p><ruby>知<rt>し</rt></ruby>っている<ruby>人<rt>ひと</rt></ruby>と、べつの<ruby>端末<rt>たんまつ</rt></ruby>で<ruby>対戦<rt>たいせん</rt></ruby>できます。</p>
+  <div class="online-actions">
+   <button class="primary" id="host-pick"><ruby>部屋<rt>へや</rt></ruby>をつくる</button>
+   <form id="join-form"><label for="invite-code"><ruby>部屋番号<rt>へやばんごう</rt></ruby>（6けた）</label><input id="invite-code" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="6" placeholder="000000"><button type="submit"><ruby>参加<rt>さんか</rt></ruby>する</button></form>
+  </div>
+  <p><ruby>部屋番号<rt>へやばんごう</rt></ruby>は<ruby>対戦<rt>たいせん</rt></ruby>したい<ruby>人<rt>ひと</rt></ruby>だけに<ruby>教<rt>おし</rt></ruby>えてね。<ruby>名前<rt>なまえ</rt></ruby>やログインはいりません。</p>
+  <p>ネットワークによっては、ふたりの<ruby>端末<rt>たんまつ</rt></ruby>がつながらないことがあります。</p>
+  <a href="index.html">モードをえらぶ</a>
+ </section>
+ <section class="pane setup" id="room-wait" hidden>
+  <h2><ruby>相手<rt>あいて</rt></ruby>とつなぐ</h2>
+  <p id="room-state" role="status"></p>
+  <div class="invite-box" id="invite-box" hidden>
+   <p><ruby>部屋番号<rt>へやばんごう</rt></ruby>を、<ruby>対戦<rt>たいせん</rt></ruby>する<ruby>人<rt>ひと</rt></ruby>に<ruby>教<rt>おし</rt></ruby>えてね。</p>
+   <output aria-label="部屋番号" id="room-code"></output>
+   <button id="copy-code" class="soft">番号をコピー</button><span id="copy-state" role="status"></span>
+  </div>
+  <div id="admission" class="admission" hidden>
+   <strong><ruby>参加<rt>さんか</rt></ruby>したい<ruby>人<rt>ひと</rt></ruby>がいます。</strong>
+   <p>相手の画面に出た「たしかめ番号」が<ruby>同<rt>おな</rt></ruby>じか<ruby>聞<rt>き</rt></ruby>いてから、はじめてね。</p>
+   <div id="verify-host" hidden>たしかめ番号：<strong id="verify-host-number"></strong></div>
+   <button id="approve-peer" class="primary">はじめる</button><button id="decline-peer" class="soft">はじめない</button>
+  </div>
+  <div id="verify-guest" class="admission" hidden>たしかめ番号：<strong id="verify-guest-number"></strong><p>部屋を作った人と番号が同じか、たしかめてね。</p></div>
+  <button id="cancel-room" class="soft">オンラインの<ruby>入口<rt>いりぐち</rt></ruby>へ</button>
+ </section>
+ <p id="network-alert" class="network-alert" role="status" hidden></p>
  <section class="pane setup" id="setup"><h2 id="setup-title"><ruby>対戦<rt>たいせん</rt></ruby>の じゅんび</h2>
   <form id="settings">
    <fieldset><legend>どの<ruby>三角形<rt>さんかくけい</rt></ruby>であそぶ？</legend>
@@ -17,13 +46,14 @@
     <label><input type="radio" name="level" value="easy" checked><span>かんたん<small>あいているマスに おく</small></span></label>
     <label><input type="radio" name="level" value="normal"><span>ふつう<small><ruby>得点<rt>とくてん</rt></ruby>を ねらう</small></span></label>
     <label><input type="radio" name="level" value="hard"><span>むずかしい<small>あなたの <ruby>次<rt>つぎ</rt></ruby>の<ruby>一手<rt>いって</rt></ruby>も <ruby>考<rt>かんが</rt></ruby>える</small></span></label>
+    <label><input type="radio" name="level" value="oni"><span><ruby>鬼<rt>おに</rt></ruby><small>あなたの<ruby>返<rt>かえ</rt></ruby>し<ruby>手<rt>て</rt></ruby>まで <ruby>読<rt>よ</rt></ruby>む</small></span></label>
    </fieldset>
    <fieldset><legend>どちらが はじめにおく？</legend>
     <label><input type="radio" name="opening" value="first"><span><ruby>先攻<rt>せんこう</rt></ruby><small>あなたから</small></span></label>
-    <label><input type="radio" name="opening" value="second"><span><ruby>後攻<rt>こうこう</rt></ruby><small>コンピュータから</small></span></label>
+    <label><input type="radio" name="opening" value="second"><span><ruby>後攻<rt>こうこう</rt></ruby><small id="second-label">コンピュータから</small></span></label>
     <label><input type="radio" name="opening" value="random" checked><span>ランダム<small>おまかせ</small></span></label>
    </fieldset>
-   <div class="setup-actions"><a href="index.html">モードをえらびなおす</a><button class="primary" type="submit">対戦を はじめる</button></div>
+   <div class="setup-actions"><a href="index.html">モードをえらびなおす</a><button class="primary" type="submit" id="begin">対戦を はじめる</button></div>
   </form>
  </section>
  <div id="game" class="layout versus-layout" hidden>
@@ -32,7 +62,7 @@
    <div id="field" class="field"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="三角形を置く対戦盤面"></svg><div id="fx" class="fx" aria-hidden="true"><div id="fx-0"></div><div id="fx-1"></div></div></div>
    <div class="stage-bottom"><p id="prompt"></p><button class="soft" id="restart">やりなおす</button></div>
    <details class="help"><summary>あそびかた</summary>
-    <p>かわりばんこに1<ruby>枚<rt>まい</rt></ruby>ずつ おきます。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>三角形<rt>さんかくけい</rt></ruby>だけで、すきまのない<ruby>図形<rt>ずけい</rt></ruby>をつくると<ruby>得点<rt>とくてん</rt></ruby>。<br>◇のついたマスは コンピュータの<ruby>三角形<rt>さんかくけい</rt></ruby>です。おいたマスは おきなおせません。</p>
+    <p>かわりばんこに1<ruby>枚<rt>まい</rt></ruby>ずつ おきます。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>三角形<rt>さんかくけい</rt></ruby>だけで、すきまのない<ruby>図形<rt>ずけい</rt></ruby>をつくると<ruby>得点<rt>とくてん</rt></ruby>。<br>◇のついたマスは <span id="other-help">コンピュータ</span>の<ruby>三角形<rt>さんかくけい</rt></ruby>です。おいたマスは おきなおせません。</p>
     <p><ruby>同<rt>おな</rt></ruby>じ<ruby>色<rt>いろ</rt></ruby>でそろえると1.5<ruby>倍<rt>ばい</rt></ruby>。1<ruby>枚<rt>まい</rt></ruby>でいくつもできるとコンボ！<br>キーボード：1・2・3で色、矢印でマス、Enterまたはスペースでおきます。</p>
    </details>
    <section class="end-card pane" id="result" hidden aria-labelledby="result-title">
@@ -44,7 +74,7 @@
   <aside class="panel" aria-label="対戦の得点と設定">
    <section class="pane score-panel">
     <div id="turn-label" role="status" aria-atomic="true" class="turn-label"></div>
-    <div class="duo"><div class="team human"><span>あなた</span><strong id="score-0">0</strong><div id="dots-0" class="team-colors"></div></div><div class="team cpu"><span>◇ コンピュータ</span><strong id="score-1">0</strong><div id="dots-1" class="team-colors"></div></div></div>
+    <div class="duo"><div class="team human"><span id="name-0">あなた</span><strong id="score-0">0</strong><div id="dots-0" class="team-colors"></div></div><div class="team cpu"><span id="name-1">◇ コンピュータ</span><strong id="score-1">0</strong><div id="dots-1" class="team-colors"></div></div></div>
     <div class="score-notes"><span id="difference"></span><span id="level-caption"></span></div>
     <div id="last" role="status" aria-atomic="true"></div>
     <details id="latest" hidden><summary>いま できた<ruby>図形<rt>ずけい</rt></ruby>を見る</summary><div id="history"></div></details>

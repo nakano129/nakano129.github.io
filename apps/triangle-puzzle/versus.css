@@ -36,3 +36,19 @@
 .end-card td,.end-card th{padding:5px 7px;border-bottom:1px solid #d9e4f1;text-align:right}.end-card th:first-child{text-align:left}
 @media(max-width:740px){.versus-layout{grid-template-columns:1fr}.duel #board{max-height:none}.duel .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.duel .style-pane{grid-row:2}.mode-grid{grid-template-columns:1fr;gap:10px}.game-mode{padding:13px}.game-mode.prior-mode{padding:12px}.game-mode svg{height:79px}}
 @media(max-width:500px){.duel .panel{grid-template-columns:1fr}.duel .style-pane{grid-row:auto}.turn-label{padding-block:4px}.duel .stage-top{flex-wrap:wrap}}
+@media(min-width:741px){.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.game-mode strong{font-size:clamp(18px,2.45vw,26px)}}
+.online-entry>p,.invite-box p{color:#52637a;margin:8px 0}.online-entry a{color:#245388;font-weight:750}
+.online-actions{display:flex;align-items:end;gap:12px;margin:15px 0;flex-wrap:wrap}
+.online-actions #host-pick,.online-actions #join-form button,.invite-box button{min-height:46px;padding:5px 12px}
+#join-form,.invite-box{display:flex;gap:6px;align-items:end;flex-wrap:wrap}#join-form label,.invite-box label{font-weight:760;color:#30547c}
+#invite-code,#room-link{min-height:44px;border:1px solid #aebfd1;border-radius:8px;background:#f8fbff;color:#172b40;font-size:1rem;padding:8px;max-width:100%}
+#room-link{flex:1 1 65%}#room-code{font-size:clamp(.83rem,2.5vw,1.02rem);overflow-wrap:anywhere}
+.invite-box{margin:10px 0}.invite-box label,.invite-box p{flex:1 1 100%}
+#copy-state{font-size:.85rem;color:#315c7e}.network-alert{background:#fff3dd;color:#704716;border:1px solid #e6cd9d;margin:5px 0 10px;border-radius:9px;padding:8px 10px;font-family:var(--jp)}
+.turn-label.net-off{background:#fff3dd;color:#704716}
+.pilot-tag{display:inline-block;font:750 .67rem/1.5 system-ui;vertical-align:middle;color:#5e4179;background:#f0e8f8;border-radius:999px;padding:2px 6px}
+#invite-code{width:10em;letter-spacing:.15em;font-weight:750;font-variant-numeric:tabular-nums}
+#room-code{display:inline-block;font:850 clamp(26px,6vw,46px)/1.05 system-ui;letter-spacing:.18em;color:#183f68;background:#eaf2fc;padding:8px 10px;border-radius:9px;font-variant-numeric:tabular-nums;user-select:all}
+.admission{padding:12px;margin:10px 0;border:1px solid #abc3e3;border-radius:10px;background:#edf4fc}
+.admission p{font:.92rem var(--jp);margin:4px 0 8px}.admission button{min-height:44px;padding:4px 10px;margin:6px 8px 0 0}
+#verify-guest-number,#verify-host-number{font-variant-numeric:tabular-nums;letter-spacing:.13em}

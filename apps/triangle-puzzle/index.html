@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="versus.css">
 <script defer src="lobby.js"></script>
 </head><body>
-<header class="top"><div><a href="../../">NAKANO LAB.</a> / <ruby>算数<rt>さんすう</rt></ruby></div><span class="version">Ver.1.1</span></header>
+<header class="top"><div><a href="../../">NAKANO LAB.</a> / <ruby>算数<rt>さんすう</rt></ruby></div><span class="version">Ver.1.2</span></header>
 <main class="lobby">
   <div class="lobby-title"><div class="eyebrow">ならべて、つなげて、<ruby>形<rt>かたち</rt></ruby>をつくろう</div>
     <h1><ruby>三角形<rt>さんかくけい</rt></ruby><ruby>図形<rt>ずけい</rt></ruby>パズル</h1><p>あそびかたを えらんでね。</p>
@@ -17,6 +17,10 @@
     <a href="versus.html" class="game-mode" data-mode="cpu">
       <svg viewBox="0 0 200 110" aria-hidden="true"><path fill="#3986d9" d="M50 34 22 82h56z"/><path fill="#e45359" d="M50 34h56L78 82z"/><path fill="#9b6bd5" d="M122 25 94 73h56z"/><path fill="#49ab85" d="M122 25h56l-28 48z"/><path fill="#172b40" d="m122 50 5 5-5 5-5-5zm28-11 5 5-5 5-5-5z"/></svg>
       <strong>コンピュータと<ruby>対戦<rt>たいせん</rt></ruby></strong><p>かわりばんこにおいて、<ruby>得点<rt>とくてん</rt></ruby>をくらべよう。</p><small><ruby>難<rt>むずか</rt></ruby>しさを えらぶ →</small>
+    </a>
+    <a href="versus.html?play=online" class="game-mode" data-mode="online">
+      <svg viewBox="0 0 200 110" aria-hidden="true"><rect x="28" y="25" width="65" height="60" rx="9" fill="#d3e5fa" stroke="#315981" stroke-width="3"/><rect x="107" y="25" width="65" height="60" rx="9" fill="#e8ddf6" stroke="#5f4485" stroke-width="3"/><path d="M60 40 43 69h34z" fill="#3986d9"/><path d="M140 40 123 69h34z" fill="#9b6bd5"/><path d="M88 55h24" stroke="#172b40" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 6"/></svg>
+      <strong>オンライン<ruby>対戦<rt>たいせん</rt></ruby> <span class="pilot-tag">おためし</span></strong><p>6けたの<ruby>部屋番号<rt>へやばんごう</rt></ruby>で、べつの<ruby>端末<rt>たんまつ</rt></ruby>と<ruby>対戦<rt>たいせん</rt></ruby>。</p><small><ruby>部屋番号<rt>へやばんごう</rt></ruby>でつなぐ →</small>
     </a>
   </div>
   <p id="last-mode" class="prior" hidden></p>

@@ -1,0 +1,6 @@
+{"mode":"equi","opponent":"easy","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[9266,1040],"medDiff":7585,"worstDiff":3913,"meanMs":7.51,"p95Ms":10.3,"maxMs":65.65}
+{"mode":"equi","opponent":"normal","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[27496,7746],"medDiff":20048,"worstDiff":11662,"meanMs":7.99,"p95Ms":12.66,"maxMs":38.21}
+{"mode":"equi","opponent":"hard","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[22037,7393],"medDiff":15121,"worstDiff":5975,"meanMs":8.85,"p95Ms":14.21,"maxMs":45.05}
+{"mode":"right","opponent":"easy","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[8109,958],"medDiff":5878,"worstDiff":2557,"meanMs":8,"p95Ms":11.2,"maxMs":60.32}
+{"mode":"right","opponent":"normal","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[23480,6480],"medDiff":16212,"worstDiff":6727,"meanMs":8.76,"p95Ms":13.63,"maxMs":45.07}
+{"mode":"right","opponent":"hard","matches":24,"win":24,"loss":0,"draw":0,"winsByStart":[12,12],"score":[21418,6964],"medDiff":14848,"worstDiff":4885,"meanMs":8.84,"p95Ms":13.03,"maxMs":33.77}

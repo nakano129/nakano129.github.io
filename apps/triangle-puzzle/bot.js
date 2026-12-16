@@ -57,9 +57,107 @@
     }
     return cells;
   }
+  // 鬼: tactical three-ply beam search on private board copies.
+  // All heuristic terms are in approximate points, including changes in each side's
+  // prospects for completing the remaining open shapes. The actual scoring rules never change.
+  const weights=[0,.33,.15,.068,.033,.017,.009,.005,.0028,.0015];
+  function oniTable(model,snap){
+    const {colors,stock,side}=snap, n=colors.length, offset=1+3*side;
+    const slots=n*3, raw=new Float64Array(slots), payoff=new Float64Array(slots), deny=new Float64Array(n), combos=new Uint16Array(n);
+    const free=[];
+    for(const {ids,base} of model.shapes){
+      let ours=0,theirs=0,ourMono=0,theirMono=0;
+      free.length=0;
+      for(const id of ids){
+        const c=colors[id];
+        if(!c)free.push(id);
+        else if(owner(c)===side){ours++;ourMono=!ourMono?c:ourMono===c?c:-1;}
+        else{theirs++;theirMono=!theirMono?c:theirMono===c?c:-1;}
+        if((ours&&theirs)||free.length>=weights.length)break;
+      }
+      const empties=free.length;
+      if(!empties||empties>=weights.length||(ours&&theirs))continue;
+      if(theirs){
+        const mono=theirMono>0&&stock[theirMono]>=empties;
+        const potential=empties===1?awarded(base,mono)+1.65:base*weights[empties]*(mono?1.45:1);
+        for(const id of free)deny[id]+=potential;
+        continue;
+      }
+      const before=ours?base*weights[empties]*(ourMono>0&&stock[ourMono]>=empties?1.45:1):0;
+      if(empties===1){
+        const id=free[0];
+        combos[id]++;
+        for(let k=0;k<3;k++)payoff[id*3+k]+=awarded(base,ourMono===offset+k);
+      }
+      for(let k=0;k<3;k++){
+        const c=offset+k;if(!stock[c])continue;
+        const mono=(ourMono===0||ourMono===c)&&stock[c]>=empties;
+        const after=base*weights[empties-1]*(mono?1.45:1)*(ours?1:0.83);
+        for(const id of free)raw[id*3+k]+=after-before;
+      }
+    }
+    const adj=geometry(model), moves=[];
+    for(let i=0;i<n;i++)if(!colors[i]){
+      let friendly=0,opposing=0,vacant=0;
+      for(const j of adj[i]){
+        const c=colors[j];
+        if(!c)vacant++;
+        else if(owner(c)===side)friendly++;
+        else opposing++;
+      }
+      const support=.82*friendly+.21*vacant-.10*opposing;
+      const variants=[];
+      for(let k=0;k<3;k++)if(stock[offset+k]){
+        const pts=payoff[i*3+k]+Math.max(0,5*(combos[i]-1));
+        const colourReserve=.018*stock[offset+k];
+        const gain=pts+1.08*raw[i*3+k]+.76*deny[i]+support+colourReserve;
+        variants.push({cell:i,color:offset+k,gain,pts});
+      }
+      variants.sort((a,b)=>b.gain-a.gain);
+      moves.push(...variants);
+    }
+    return moves.sort((a,b)=>b.gain-a.gain);
+  }
+  function oniApply(s,m){
+    const colors=s.colors.slice(),stock=s.stock.slice();
+    colors[m.cell]=m.color;stock[m.color]--;
+    return {colors,stock,side:1-s.side,ply:s.ply+1};
+  }
+  function oniBeam(moves,count){
+    const out=[], seen=new Set();
+    for(const m of moves){
+      if(seen.has(m.cell))continue;
+      seen.add(m.cell);
+      out.push(m);
+      if(out.length>=count)break;
+    }
+    return out;
+  }
+  function oniChoose(model,snap,rng){
+    const own=oniTable(model,snap);
+    if(!own.length)return null;
+    const open=snap.colors.length-snap.ply;
+    const candidates=oniBeam(own,open<=15?9:7);
+    let best=-Infinity, tied=[];
+    for(const m of candidates){
+      const position=oniApply(snap,m);
+      const replies=oniBeam(oniTable(model,position),open<=15?3:2);
+      let stop=Infinity;
+      for(const reply of replies){
+        const next=oniTable(model,oniApply(position,reply))[0];
+        stop=Math.min(stop,-.94*reply.gain+.68*(next?.gain||0));
+      }
+      const value=m.gain+(Number.isFinite(stop)?stop:0);
+      if(value>best+1e-8){best=value;tied=[m];}
+      else if(Math.abs(value-best)<=1e-8)tied.push(m);
+    }
+    const result=tied[Math.min(tied.length-1,Math.floor(rng()*tied.length))];
+    return {ply:snap.ply,side:snap.side,cell:result.cell,color:result.color};
+  }
   function choose(model,snap,level,rng=Math.random){
     const {colors,stock,side,ply}=snap;
     if(side!==0&&side!==1)return null;
+    if(level==='oni')return oniChoose(model,snap,rng);
     const pick=xs=>xs[Math.min(xs.length-1,Math.floor(rng()*xs.length))];
     if(level==='easy'){
       const cells=[];colors.forEach((v,i)=>{if(!v)cells.push(i);});
