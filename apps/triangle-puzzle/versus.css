@@ -11,7 +11,7 @@
 .setup h2{font:800 1.47rem var(--jp);margin-bottom:10px}
 .setup fieldset{border:1px solid var(--line);border-radius:12px;margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap;padding:10px}
 .setup legend{font-weight:780;color:#30547c;padding:0 6px}.setup label{position:relative;flex:1 1 120px;display:flex;min-height:49px}
-.setup input{position:absolute;opacity:0;pointer-events:none}
+.setup input[type="radio"]{position:absolute;opacity:0;pointer-events:none}
 .setup label>span{display:flex;flex-direction:column;justify-content:center;gap:2px;width:100%;border:1px solid #c8d6e6;border-radius:9px;padding:7px 10px;font:800 1rem var(--jp);background:#fafcfe;cursor:pointer;touch-action:manipulation}
 .setup label small{font:650 .78rem var(--jp);opacity:.86}.setup label input:checked+span{color:#fff;background:#203d65;border-color:#203d65}.setup label input:focus-visible+span{outline:3px solid #1974d9;outline-offset:2px}
 .setup-actions,.end-actions{display:flex;gap:9px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.setup-actions button,.end-actions button{min-height:46px;padding:4px 12px}.setup-actions a,.end-actions a{font-size:.87rem;color:#245388;font-weight:750;padding:10px 3px}
@@ -47,7 +47,9 @@
 #copy-state{font-size:.85rem;color:#315c7e}.network-alert{background:#fff3dd;color:#704716;border:1px solid #e6cd9d;margin:5px 0 10px;border-radius:9px;padding:8px 10px;font-family:var(--jp)}
 .turn-label.net-off{background:#fff3dd;color:#704716}
 .pilot-tag{display:inline-block;font:750 .67rem/1.5 system-ui;vertical-align:middle;color:#5e4179;background:#f0e8f8;border-radius:999px;padding:2px 6px}
-#invite-code{width:10em;letter-spacing:.15em;font-weight:750;font-variant-numeric:tabular-nums}
+#invite-code{width:10em;border:2px solid #111;background:#fff;color:#111;-webkit-text-fill-color:#111;caret-color:#111;color-scheme:light;letter-spacing:.15em;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
+#invite-code::placeholder{color:#626262;-webkit-text-fill-color:#626262;opacity:1}
+#invite-code:focus{outline:3px solid #1974d9;outline-offset:2px}
 #room-code{display:inline-block;font:850 clamp(26px,6vw,46px)/1.05 system-ui;letter-spacing:.18em;color:#183f68;background:#eaf2fc;padding:8px 10px;border-radius:9px;font-variant-numeric:tabular-nums;user-select:all}
 .admission{padding:12px;margin:10px 0;border:1px solid #abc3e3;border-radius:10px;background:#edf4fc}
 .admission p{font:.92rem var(--jp);margin:4px 0 8px}.admission button{min-height:44px;padding:4px 10px;margin:6px 8px 0 0}
