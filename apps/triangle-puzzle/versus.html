@@ -1,8 +1,8 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172b40">
 <title>コンピュータと対戦 | 三角形図形パズル</title>
-<link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="versus.css">
-<script defer src="engine.js"></script><script defer src="duel.js"></script><script defer src="bot.js"></script><script defer src="vendor/peerjs.min.js"></script><script defer src="online.js"></script><script defer src="versus.js"></script>
+<link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css?v=1.2.1"><link rel="stylesheet" href="versus.css">
+<script defer src="engine.js"></script><script defer src="duel.js"></script><script defer src="bot.js"></script><script defer src="vendor/peerjs.min.js"></script><script defer src="online.js"></script><script defer src="combo-speed.js?v=1.2.1"></script><script defer src="versus.js?v=1.2.1"></script>
 </head><body>
 <header class="top"><div><a href="../../">NAKANO LAB.</a> / <ruby>算数<rt>さんすう</rt></ruby></div><a href="index.html" class="version">モードをえらぶ</a></header>
 <main class="duel">
@@ -79,7 +79,9 @@
     <div id="last" role="status" aria-atomic="true"></div>
     <details id="latest" hidden><summary>いま できた<ruby>図形<rt>ずけい</rt></ruby>を見る</summary><div id="history"></div></details>
    </section>
-   <section class="pane style-pane"><span><ruby>演出<rt>えんしゅつ</rt></ruby></span><div class="styles" role="group" aria-label="演出の種類"><button id="fancy" aria-pressed="true"><ruby>豪華<rt>ごうか</rt></ruby></button><button id="simple" aria-pressed="false">シンプル</button></div></section>
+   <section class="pane style-pane"><div class="style-row"><span><ruby>演出<rt>えんしゅつ</rt></ruby></span><div class="styles" role="group" aria-label="演出の種類"><button id="fancy" aria-pressed="true"><ruby>豪華<rt>ごうか</rt></ruby></button><button id="simple" aria-pressed="false">シンプル</button></div></div><label class="speed-row" for="combo-speed"><span>コンボの<ruby>表示速度<rt>ひょうじそくど</rt></ruby></span><select id="combo-speed">
+          <option value="0.25">0.25倍</option><option value="0.5" selected>0.5倍</option><option value="0.75">0.75倍</option><option value="1">1倍（ふつう）</option>
+        </select></label></section>
    <section class="pane guide">
      <div class="guide-title"><h2><ruby>図形<rt>ずけい</rt></ruby>の<ruby>見本<rt>みほん</rt></ruby></h2><span><ruby>基本点<rt>きほんてん</rt></ruby>の<ruby>例<rt>れい</rt></ruby></span></div>
      <div id="shape-list"></div><p class="rule">コンボ：2つめから1つにつき＋5点。<br>ちがう<ruby>人<rt>ひと</rt></ruby>のマスをまぜると0点。</p>

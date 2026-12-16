@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#15283d">
 <title>三角形図形パズル | NAKANO LAB.</title>
 <link rel="stylesheet" href="../kanji-checker/fonts/font.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.2.1">
 <script defer src="engine.js"></script>
-<script defer src="play.js"></script>
+<script defer src="combo-speed.js?v=1.2.1"></script><script defer src="play.js?v=1.2.1"></script>
 </head>
 <body>
 <header class="top"><div><a href="../../">NAKANO LAB.</a><span> / <ruby>算数<rt>さんすう</rt></ruby></span></div><a href="index.html" class="version">モードをえらぶ</a></header>
@@ -44,7 +44,9 @@
         <div id="last" role="status" aria-atomic="true">まだ<ruby>図形<rt>ずけい</rt></ruby>はできていません</div>
         <details id="latest" hidden><summary>いま できた<ruby>図形<rt>ずけい</rt></ruby>を見る <span id="listCount"></span></summary><div id="history"></div></details>
       </section>
-      <section class="pane style-pane"><span><ruby>演出<rt>えんしゅつ</rt></ruby></span><div class="styles" role="group" aria-label="演出の種類"><button id="fancy" aria-pressed="true"><ruby>豪華<rt>ごうか</rt></ruby></button><button id="simple" aria-pressed="false">シンプル</button></div></section>
+      <section class="pane style-pane"><div class="style-row"><span><ruby>演出<rt>えんしゅつ</rt></ruby></span><div class="styles" role="group" aria-label="演出の種類"><button id="fancy" aria-pressed="true"><ruby>豪華<rt>ごうか</rt></ruby></button><button id="simple" aria-pressed="false">シンプル</button></div></div><label class="speed-row" for="combo-speed"><span>コンボの<ruby>表示速度<rt>ひょうじそくど</rt></ruby></span><select id="combo-speed">
+          <option value="0.25">0.25倍</option><option value="0.5" selected>0.5倍</option><option value="0.75">0.75倍</option><option value="1">1倍（ふつう）</option>
+        </select></label></section>
       <section class="pane guide">
         <div class="guide-title"><h2><ruby>図形<rt>ずけい</rt></ruby>の<ruby>見本<rt>みほん</rt></ruby></h2><span><ruby>基本点<rt>きほんてん</rt></ruby>の<ruby>例<rt>れい</rt></ruby></span></div>
         <div id="shape-list"></div>

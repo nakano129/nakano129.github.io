@@ -15,3 +15,9 @@ dialog{color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:
 @media(max-width:720px){.layout{grid-template-columns:1fr}.panel{grid-template-columns:1fr 1fr;align-items:start}.style-pane{grid-column:1/-1}.intro{gap:1px 8px}#board{max-height:none}}
 @media(max-width:370px){.panel{grid-template-columns:1fr}#stock button{min-width:53px;padding:2px 4px}.modes button{padding-inline:6px}.stage{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.particle{display:none}}
+
+/* Display speed stays separate from the game's turn controls. */
+.style-pane{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:6px}
+.style-row,.speed-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.speed-row select{min-height:44px;max-width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #c4d1dc;border-radius:8px;padding:4px 6px}
+.speed-row select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}

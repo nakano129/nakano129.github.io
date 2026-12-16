@@ -67,16 +67,16 @@ function resultBadge(mark,kind='',loud=false) {
   }
 }
 function animate(r) {
-  const replacing=backlog>0;
+  const timing=TriangleComboSpeed.clock(), replacing=backlog>0;
   clearEffects();
   const {results,bonus,total}=r,n=results.length;
   if(!n) return;
   if(options==='simple'||media.matches){
     const shape=results.at(-1), short=media.matches||replacing?[shape]:n>3?[...results.slice(0,2),shape]:results;
     backlog=short.length;
-    short.forEach((s,i)=>{if(i===0) outline(s); else after(120*i,()=>outline(s));});
+    short.forEach((s,i)=>{if(i===0) outline(s); else after(timing(120*i),()=>outline(s));});
     resultBadge(n>1?n+'コンボ　＋'+fmt(total)+'点':name(shape.kind)+'　＋'+fmt(shape.earned)+'点');
-    after(120*short.length+320,clearEffects);return;
+    after(timing(120*short.length+320),clearEffects);return;
   }
   // Prefer the new turn over old visual events. Full results are always retained in the side panel.
   const max=replacing?3:7;
@@ -87,9 +87,9 @@ function animate(r) {
       outline(s);
       resultBadge(name(s.kind)+'　<span class="shine">＋'+fmt(s.earned)+'点</span>',n>=2?'large spark':'large',n>=3&&i===items.length-1);
     };
-    if(i===0) show(); else after(135*i,show);
+    if(i===0) show(); else after(timing(135*i),show);
   });
-  after(135*items.length,()=>{
+  after(timing(135*items.length),()=>{
     backlog=0;
     glow.forEach(p=>p.setAttribute('hidden',''));
     if(n>1) {
@@ -97,7 +97,7 @@ function animate(r) {
       resultBadge('<span class="'+cls+'">'+(n>=10?'✦ ':'')+n+'コンボ</span>　＋'+fmt(total)+'点<br><span class="bonus">ボーナス ＋'+fmt(bonus)+'点'+(n>items.length?' ／ すべての図形は一覧へ':'')+'</span>','large spark',n>=3);
     }
   });
-  after(135*items.length+(n>1?850:420),clearEffects);
+  after(timing(135*items.length+(n>1?850:420)),clearEffects);
 }
 function setStyle(v) {
   options=v;
@@ -194,7 +194,7 @@ board.addEventListener('keydown',e=>{
   if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();place(focus);}
 });
 board.addEventListener('focusout',e=>{if(!board.contains(e.relatedTarget)) polys[focus].classList.remove('player-focus');});
-document.addEventListener('keydown',e=>{if(!$('confirm').open&&['1','2','3'].includes(e.key)) choose(Number(e.key));});
+document.addEventListener('keydown',e=>{if(e.target!==$('combo-speed')&&!$('confirm').open&&['1','2','3'].includes(e.key)) choose(Number(e.key));});
 for(const id of ['fancy','simple']) $(id).onclick=()=>setStyle(id);
 for(const id of ['equi','right']) $(id).onclick=()=>{if(mode!==id){if(game.placed) ask('べつのモードに しますか？',()=>start(id));else start(id);}};
 $('reset').onclick=()=>{if(game.placed) ask('はじめから やりなおしますか？',()=>start(mode));};

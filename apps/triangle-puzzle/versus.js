@@ -62,7 +62,7 @@ function badge(side,html,large=false,bounce=false,sparks=false){
 }
 function animate(r){
   if(!r.results.length)return;
-  const crowded=seq.length>1;
+  const timing=TriangleComboSpeed.clock(), crowded=seq.length>1;
   stopOutlines();clearTimeout(bubbleTimers[r.side]);clearTimeout(summaryTimers[r.side]);
   const fancy=style==='fancy'&&!media.matches, limit=fancy?(crowded?3:6):(crowded?1:3);
   const n=r.results.length, items=n<=limit?r.results:[...r.results.slice(0,limit-1),r.results.at(-1)];
@@ -73,13 +73,13 @@ function animate(r){
   if(!fancy)badge(r.side,summary());
   items.forEach((s,i)=>{
     const show=()=>{outline(s);if(fancy)badge(r.side,name(s.kind)+' ＋'+fmt(s.earned)+'点',true,n>=2,n>=3&&i===0);};
-    if(i===0)show();else seq.push(setTimeout(show,130*i));
+    if(i===0)show();else seq.push(setTimeout(show,timing(130*i)));
   });
   // Cancellation only affects outlines. The newest scoring summary per side stays readable.
   const headingMs=130*items.length;
-  seq.push(setTimeout(stopOutlines,headingMs+78));
-  if(fancy) summaryTimers[r.side]=setTimeout(()=>badge(r.side,summary(),true,n>=2,n>=3),headingMs);
-  bubbleTimers[r.side]=setTimeout(()=>$('fx-'+r.side).replaceChildren(),headingMs+(fancy?920:420));
+  seq.push(setTimeout(stopOutlines,timing(headingMs+78)));
+  if(fancy) summaryTimers[r.side]=setTimeout(()=>badge(r.side,summary(),true,n>=2,n>=3),timing(headingMs));
+  bubbleTimers[r.side]=setTimeout(()=>$('fx-'+r.side).replaceChildren(),timing(headingMs+(fancy?920:420)));
 }
 function chooseStyle(v){
   style=v;set('nakanoTriangleAnimation',v);stopFX();
@@ -252,7 +252,7 @@ board.onkeydown=e=>{
   if(['Enter',' '].includes(e.key)&&!e.repeat){e.preventDefault();humanMove(focus);}
 };
 board.addEventListener('focusout',e=>{if(!board.contains(e.relatedTarget))polys[focus]?.classList.remove('player-focus');});
-document.addEventListener('keydown',e=>{if(!$('game').hidden&&['1','2','3'].includes(e.key))selectColor(inkBase()+Number(e.key)-1);});
+document.addEventListener('keydown',e=>{if(e.target!==$('combo-speed')&&!$('game').hidden&&['1','2','3'].includes(e.key))selectColor(inkBase()+Number(e.key)-1);});
 $('shape-list').onclick=e=>{const k=e.target.closest('[data-shape]')?.dataset.shape;if(k){stopOutlines();outline(model.kinds[k],true);seq.push(setTimeout(stopOutlines,1800));}};
 $('history').onclick=e=>{const i=e.target.closest('[data-result]')?.dataset.result;if(i!==undefined&&recent?.results[i]){stopOutlines();outline(recent.results[i],true);seq.push(setTimeout(stopOutlines,1800));}};
 $('restart').onclick=()=>{
