@@ -1,0 +1,61 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#172b40">
+<title>コンピュータと対戦 | 三角形図形パズル</title>
+<link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="versus.css">
+<script defer src="engine.js"></script><script defer src="duel.js"></script><script defer src="bot.js"></script><script defer src="versus.js"></script>
+</head><body>
+<header class="top"><div><a href="../../">NAKANO LAB.</a> / <ruby>算数<rt>さんすう</rt></ruby></div><a href="index.html" class="version">モードをえらぶ</a></header>
+<main class="duel">
+ <div class="intro duel-intro"><h1>コンピュータと<ruby>対戦<rt>たいせん</rt></ruby></h1><span id="mode-caption" hidden></span></div>
+ <section class="pane setup" id="setup"><h2 id="setup-title"><ruby>対戦<rt>たいせん</rt></ruby>の じゅんび</h2>
+  <form id="settings">
+   <fieldset><legend>どの<ruby>三角形<rt>さんかくけい</rt></ruby>であそぶ？</legend>
+    <label><input type="radio" name="boardMode" value="equi" checked><span><ruby>正三角形<rt>せいさんかくけい</rt></ruby> ・90マス</span></label>
+    <label><input type="radio" name="boardMode" value="right"><span><ruby>直角二等辺三角形<rt>ちょっかくにとうへんさんかくけい</rt></ruby> ・80マス</span></label>
+   </fieldset>
+   <fieldset id="difficulty"><legend><ruby>難<rt>むずか</rt></ruby>しさ</legend>
+    <label><input type="radio" name="level" value="easy" checked><span>かんたん<small>あいているマスに おく</small></span></label>
+    <label><input type="radio" name="level" value="normal"><span>ふつう<small><ruby>得点<rt>とくてん</rt></ruby>を ねらう</small></span></label>
+    <label><input type="radio" name="level" value="hard"><span>むずかしい<small>あなたの <ruby>次<rt>つぎ</rt></ruby>の<ruby>一手<rt>いって</rt></ruby>も <ruby>考<rt>かんが</rt></ruby>える</small></span></label>
+   </fieldset>
+   <fieldset><legend>どちらが はじめにおく？</legend>
+    <label><input type="radio" name="opening" value="first"><span><ruby>先攻<rt>せんこう</rt></ruby><small>あなたから</small></span></label>
+    <label><input type="radio" name="opening" value="second"><span><ruby>後攻<rt>こうこう</rt></ruby><small>コンピュータから</small></span></label>
+    <label><input type="radio" name="opening" value="random" checked><span>ランダム<small>おまかせ</small></span></label>
+   </fieldset>
+   <div class="setup-actions"><a href="index.html">モードをえらびなおす</a><button class="primary" type="submit">対戦を はじめる</button></div>
+  </form>
+ </section>
+ <div id="game" class="layout versus-layout" hidden>
+  <section class="stage pane" aria-label="ゲームの盤面">
+   <div class="stage-top"><div id="stock" role="group" aria-label="あなたが使う色"></div><span id="count"></span></div>
+   <div id="field" class="field"><svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="三角形を置く対戦盤面"></svg><div id="fx" class="fx" aria-hidden="true"><div id="fx-0"></div><div id="fx-1"></div></div></div>
+   <div class="stage-bottom"><p id="prompt"></p><button class="soft" id="restart">やりなおす</button></div>
+   <details class="help"><summary>あそびかた</summary>
+    <p>かわりばんこに1<ruby>枚<rt>まい</rt></ruby>ずつ おきます。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>三角形<rt>さんかくけい</rt></ruby>だけで、すきまのない<ruby>図形<rt>ずけい</rt></ruby>をつくると<ruby>得点<rt>とくてん</rt></ruby>。<br>◇のついたマスは コンピュータの<ruby>三角形<rt>さんかくけい</rt></ruby>です。おいたマスは おきなおせません。</p>
+    <p><ruby>同<rt>おな</rt></ruby>じ<ruby>色<rt>いろ</rt></ruby>でそろえると1.5<ruby>倍<rt>ばい</rt></ruby>。1<ruby>枚<rt>まい</rt></ruby>でいくつもできるとコンボ！<br>キーボード：1・2・3で色、矢印でマス、Enterまたはスペースでおきます。</p>
+   </details>
+   <section class="end-card pane" id="result" hidden aria-labelledby="result-title">
+     <h2 id="result-title" tabindex="-1"></h2><p id="result-note"></p>
+     <div id="result-table"></div>
+     <div class="end-actions"><button id="again" class="primary">もう<ruby>一度対戦<rt>いちどたいせん</rt></ruby>する</button><button id="change">難しさをかえる</button><a href="index.html">モードをえらぶ</a></div>
+   </section>
+  </section>
+  <aside class="panel" aria-label="対戦の得点と設定">
+   <section class="pane score-panel">
+    <div id="turn-label" role="status" aria-atomic="true" class="turn-label"></div>
+    <div class="duo"><div class="team human"><span>あなた</span><strong id="score-0">0</strong><div id="dots-0" class="team-colors"></div></div><div class="team cpu"><span>◇ コンピュータ</span><strong id="score-1">0</strong><div id="dots-1" class="team-colors"></div></div></div>
+    <div class="score-notes"><span id="difference"></span><span id="level-caption"></span></div>
+    <div id="last" role="status" aria-atomic="true"></div>
+    <details id="latest" hidden><summary>いま できた<ruby>図形<rt>ずけい</rt></ruby>を見る</summary><div id="history"></div></details>
+   </section>
+   <section class="pane style-pane"><span><ruby>演出<rt>えんしゅつ</rt></ruby></span><div class="styles" role="group" aria-label="演出の種類"><button id="fancy" aria-pressed="true"><ruby>豪華<rt>ごうか</rt></ruby></button><button id="simple" aria-pressed="false">シンプル</button></div></section>
+   <section class="pane guide">
+     <div class="guide-title"><h2><ruby>図形<rt>ずけい</rt></ruby>の<ruby>見本<rt>みほん</rt></ruby></h2><span><ruby>基本点<rt>きほんてん</rt></ruby>の<ruby>例<rt>れい</rt></ruby></span></div>
+     <div id="shape-list"></div><p class="rule">コンボ：2つめから1つにつき＋5点。<br>ちがう<ruby>人<rt>ひと</rt></ruby>のマスをまぜると0点。</p>
+   </section>
+  </aside>
+ </div>
+</main>
+<dialog id="restart-dialog"><form method="dialog"><h2>じゅんびに もどりますか？</h2><p>いまの対戦はおわります。</p><div><button value="no" autofocus>つづける</button><button value="yes" class="primary">もどる</button></div></form></dialog>
+</body></html>
