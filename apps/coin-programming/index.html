@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コインをあつめよう｜NAKANO LAB.</title>
+<style>
+:root{--ink:#172d3e;--green:#076844;--line:#c9dae2;color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f0f6f4;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background:#143848;color:white;padding:12px max(14px,calc((100% - 1100px)/2))}header small{color:#bee7d6;letter-spacing:.09em}h1{font-size:clamp(24px,4vw,36px);margin:0}
+main{max-width:1130px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:12px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px;min-width:0}h2{font-size:1.2rem;margin:0 0 7px}p{margin:6px 0}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.spread{justify-content:space-between}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #a5bfca;border-radius:9px;min-height:44px;padding:5px 10px}
+button{font-weight:700;cursor:pointer;touch-action:manipulation}button:disabled,select:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #005fd0;outline-offset:2px}
+.primary{background:var(--green);color:#fff;border-color:var(--green)}
+#board{width:min(100%,490px);margin:8px auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:4px;background:#324e64;border-radius:11px;text-align:center}
+.cell{min-width:0;aspect-ratio:1;display:grid;place-items:center;position:relative;background:#e9f1f6;border-radius:4px;font-size:clamp(15px,3.5vw,29px);line-height:1}.trail:after{content:"";position:absolute;background:#a6cadf;width:19%;aspect-ratio:1;border-radius:50%}
+.coin{position:absolute;z-index:1;width:56%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:850;color:#775200;background:#ffdb54;border:2px solid #c79416;box-shadow:0 2px 0 #b28114}
+.goal{position:absolute;z-index:1}.car{position:absolute;z-index:2;display:grid;place-items:center;border-radius:30%;width:72%;aspect-ratio:1;background:#006b77;color:white;box-shadow:0 2px 4px #1234;font-weight:900;transition:transform 130ms}
+#status{min-height:2.9em;padding:7px 9px;background:#edf5fa;border-radius:9px}#status.good{background:#e1f5e7;color:#06512d;font-weight:800}#status.warn{background:#fff1d8;color:#6b4100}.muted{font-size:.88rem;color:#40596b}
+#palette{margin-bottom:9px}.forward{background:#fae3e7;border-color:#e69aac}.right{background:#dff0ff;border-color:#8ebfe2}.left{background:#fff0c1;border-color:#deb755}.repeat{background:#e3f3e4;border-color:#8fc39a}
+#program{list-style:none;margin:8px 0;padding:0;display:grid;gap:5px;min-height:44px}.block{border:1px solid #a9bdc3;border-left-width:6px;border-radius:9px;padding:4px 6px;min-width:0}.block.active{outline:3px solid #8f2abd;outline-offset:1px}.inside{margin:4px 0 3px 12px;padding:4px;border:1px dashed #94b89d;border-radius:8px;list-style:none;display:grid;gap:5px;background:#fff7}.controls{margin-left:auto}.controls button{padding:4px 7px}.drop{outline:3px dashed #056650}.count{font-size:1.15rem;font-weight:850;color:#5d4100;background:#fff1b7;border:1px solid #d3a741;border-radius:9px;padding:5px 9px}
+.spin{background:#f0e4ff;border-color:#be9adc}.horn{background:#ffe6cf;border-color:#ebae77}
+.honk{position:absolute;z-index:4;top:0;left:44%;margin:0;min-width:max-content;padding:3px;background:#fff1b7;color:#624400;border:1px solid #dba019;border-radius:5px;font-size:clamp(11px,2vw,18px);font-weight:900}
+.cell:nth-child(6n) .honk{left:auto;right:0} #effects{margin-top:4px}
+@media(max-width:720px){main{grid-template-columns:1fr}#board{width:min(100%,400px)}}
+</style>
+<header><small>NAKANO LAB. ／ 算数プログラミング</small><h1>コインをあつめよう</h1></header>
+<main>
+<section class="card" aria-labelledby="mapTitle">
+<div class="row spread"><h2 id="mapTitle">コインのマップ</h2><label><span class="muted">もんだい </span><select id="level"><option value="0">1：まがって進む</option><option value="1">2：ゴールへ</option><option value="2">3：くり返し</option></select></label></div>
+<p id="task"></p>
+<div id="board" role="img"></div>
+<div class="row spread"><strong class="count" id="count">集めたコイン：0 / 0 まい</strong><label><input type="checkbox" id="sound" checked> 音を出す</label></div>
+<p id="status" role="status"></p>
+<div class="row"><button id="run" class="primary">スタート</button><button id="step">1つずつ進む</button><button id="reset">さいしょにもどす</button><label class="muted">速さ <select id="speed"><option value="720">ゆっくり</option><option value="360" selected>ふつう</option><option value="130">はやく</option></select></label></div>
+</section>
+<section class="card" aria-labelledby="programTitle">
+<h2 id="programTitle">ブロックをならべよう</h2>
+<p class="muted">ブロックを押すと、下に追加されます。右・左はその場で向きを変えます。</p>
+<div id="palette" class="row"><button class="forward" data-add="forward">↑ 前に進む</button><button class="right" data-add="right">↱ 右をむく</button><button class="left" data-add="left">↰ 左をむく</button><button class="repeat" data-add="repeat">↻ くり返す</button><button class="spin" data-add="spin">⟳ 1回転する</button><button class="horn" data-add="horn">📣 クラクションを鳴らす</button></div>
+<p class="muted" id="effects">1回転とクラクションは、車の場所も向きも変えません。</p>
+<div class="row spread"><strong id="where">入れる場所：プログラムの一番下</strong><button id="outer" hidden>くり返しの外に入れる</button></div>
+<ol id="program" aria-label="プログラム"></ol>
+<div class="row"><button id="clear">ブロックを全部消す</button></div>
+<p class="muted">うまくいかないときは「1つずつ進む」で、どこを直せばよいか見つけましょう。</p>
+</section></main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s), startcodes={forward:'前に進む',right:'右をむく',left:'左をむく',repeat:'くり返す',spin:'1回転する',horn:'クラクションを鳴らす'};
+const W=6,H=5, dirs=['上','右','下','左'], steps=[[0,-1],[1,0],[0,1],[-1,0]];
+const stages=[
+ {start:[0,4,0],coins:[[0,3],[2,3],[4,3]],text:'コインを3まいあつめよう。'},
+ {start:[0,4,1],coins:[[1,4],[1,2],[3,2],[3,0]],goal:[5,0],text:'コインを4まいあつめて、旗のマスにとまろう。'},
+ {start:[1,4,0],coins:[[1,2],[3,1],[4,3],[2,4]],goal:[1,4],text:'くり返しを使ってコインを4まいあつめ、旗のマスにもどろう。'}
+];
+const key=(x,y)=>x+','+y;let stage=stages[0],blocks=[],selected=null,uid=0,x,y,dir,left,trail,queue=null,pos=0,running=false,epoch=0,active=null,finished=false,audio;
+function el(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e}
+function btn(text,cb,label){const e=el('button',text);e.type='button';if(label)e.setAttribute('aria-label',label);e.onclick=cb;return e}
+function say(s,kind=''){$('status').textContent=s;$('status').className=kind}
+function draw(){
+ const b=$('board'),taken=stage.coins.length-left.size, g=stage.goal&&key(...stage.goal);b.replaceChildren();
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=key(i,j),c=el('div');c.className='cell'+(trail.has(k)?' trail':'');c.setAttribute('aria-hidden','true');
+ if(left.has(k)){const q=el('span','★');q.className='coin';c.append(q)}
+ if(g===k){const q=el('span','🏁');q.className='goal';c.append(q)}
+ if(i===x&&j===y){const q=el('span','▲');q.className='car';q.style.transform='rotate('+dir*90+'deg)';c.append(q)}b.append(c)}
+ b.setAttribute('aria-label','車は左から'+(x+1)+'列目、上から'+(y+1)+'行目、'+dirs[dir]+'向き。コインは残り'+left.size+'枚。');
+ $('count').textContent='集めたコイン：'+taken+' / '+stage.coins.length+' まい';
+}
+function paintActive(){document.querySelectorAll('[data-block]').forEach(e=>e.classList.toggle('active',Number(e.dataset.block)===active));}
+function restore(note='車とコインをさいしょにもどしました。'){
+ epoch++;running=false;queue=null;pos=0;active=null;finished=false;[x,y,dir]=stage.start;
+ left=new Set(stage.coins.map(p=>key(...p)));trail=new Set([key(x,y)]);draw();paintActive();say(note);buttons();
+}
+function buttons(){
+ $('run').disabled=running||!blocks.length;$('step').disabled=running||finished||!blocks.length;
+ $('palette').querySelectorAll('button').forEach(b=>{b.disabled=running||(selected!==null&&b.dataset.add==='repeat')});
+ $('clear').disabled=running||!blocks.length;$('level').disabled=running;$('outer').disabled=running;
+ document.querySelectorAll('#program button,#program select').forEach(b=>b.disabled=running||b.dataset.boundary==='yes');
+}
+function enableAudio(){if(!$('sound').checked)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){audio??=new Audio();if(audio.state==='suspended')audio.resume().catch(()=>{})}}catch{}}
+function chime(){if(!$('sound').checked||audio?.state!=='running')return;try{const t=audio.currentTime;[740,990].forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),a=t+i*.085;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.001,a);g.gain.exponentialRampToValueAtTime(.15,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+.19);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.2)})}catch{}}
+function playEffect(kind){
+ if(!$('sound').checked||audio?.state!=='running')return;
+ try{
+  const t=audio.currentTime, sound=kind==='horn'?[{hz:370,other:495,d:.26}]:[{hz:340,other:840,d:.36}];
+  for(const e of sound){
+   const o=audio.createOscillator(),g=audio.createGain();o.type=kind==='horn'?'triangle':'sine';o.frequency.setValueAtTime(e.hz,t);
+   if(kind==='spin')o.frequency.exponentialRampToValueAtTime(e.other,t+e.d*.75);
+   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(kind==='horn'?.16:.09,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+e.d);
+   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+e.d+.02);
+   if(kind==='horn'){
+    const h=audio.createOscillator();h.type='sine';h.frequency.value=e.other;h.connect(g);h.start(t);h.stop(t+e.d+.02);
+   }
+  }
+ }catch{}
+}
+const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function hasRepeat(){return blocks.some(b=>b.kind==='repeat'&&b.children.length&&b.n>1)}
+function flatten(list,out=[]){for(const b of list){if(b.kind==='repeat'){if(!b.children.length)throw Error('くり返しの中にブロックを入れましょう。');for(let i=0;i<b.n;i++)flatten(b.children,out)}else out.push(b);if(out.length>400)throw Error('ブロックが多すぎます。少しへらしましょう。')}return out}
+function compile(){try{queue=flatten(blocks);pos=0;return queue.length>0}catch(e){say(e.message,'warn');return false}}
+function end(){finished=true;const atGoal=!stage.goal||key(x,y)===key(...stage.goal);if(left.size)say('あと '+left.size+' まい。コインのマスを通るように、ブロックを見直そう。','warn');
+ else if(!atGoal)say('コインは全部あつまりました。旗のマスにとまるように直そう。','warn');
+ else if(stage===stages[2]&&!hasRepeat())say('全部あつまりました。「くり返す」ブロックでもできるかな？','warn');
+ else say('クリア！ コインを全部あつめました。','good')}
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+function nap(){return Number($('speed').value)}
+async function advance(g){
+ if(!queue||pos>=queue.length){end();return}
+ const b=queue[pos++];active=b.id;paintActive();
+ if(b.kind==='left'||b.kind==='right'){dir=(dir+(b.kind==='right'?1:3))%4;draw();say(dirs[dir]+'をむきました。');await delay(nap());}
+ else if(b.kind==='spin'||b.kind==='horn'){
+  const car=$('board').querySelector('.car');
+  playEffect(b.kind);
+  if(b.kind==='spin'){
+   say('その場でくるっと1回転！');
+   if(!reduced()&&car?.animate)car.animate([{transform:'rotate('+dir*90+'deg)'},{transform:'rotate('+(dir*90+360)+'deg)'}],{duration:540,easing:'ease-in-out'});
+   await delay(560)
+  }else{
+   say('プップー！ クラクションを鳴らしました。');
+   const mark=el('span','プップー！');mark.className='honk';car?.parentElement.append(mark);
+   await delay(520);mark.remove()
+  }
+ }
+ else for(let i=0;i<b.n;i++){
+  if(epoch!==g)return;
+  const [dx,dy]=steps[dir],nx=x+dx,ny=y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H){finished=true;say('マップのはしで止まりました。向きや進むマスを見直そう。','warn');return}
+  x=nx;y=ny;const k=key(x,y);trail.add(k);
+  const got=left.delete(k);draw();if(got){chime();say('コインを1まいゲット！ 残り '+left.size+' まい。','good')}else say('前に '+(i+1)+' / '+b.n+' マス進みました。');
+  await delay(nap());
+ }
+ if(epoch===g&&pos===queue.length)end();
+}
+async function play(all){
+ if(running)return;enableAudio();
+ if(all)restore('車をスタート地点から動かします。');
+ if(!queue&&!compile())return;
+ const g=epoch;running=true;buttons();
+ if(all){while(epoch===g&&!finished&&pos<queue.length)await advance(g)}else await advance(g);
+ if(epoch===g){running=false;buttons()}
+}
+$('run').onclick=()=>play(true);$('step').onclick=()=>play(false);$('reset').onclick=()=>restore();
+function editing(){restore('ブロックをならべました。「スタート」でたしかめよう。');render()}
+function add(kind){
+ if(running||!(kind in startcodes))return;const into=blocks.find(b=>b.id===selected);
+ if(into&&kind==='repeat')return;
+ const list=into?.children??blocks;
+ if(list.length>=35){say('この場所に入れられるブロックは35こまでです。','warn');return}
+ const b={id:++uid,kind,n:kind==='repeat'?3:1,children:[]};list.push(b);if(kind==='repeat')selected=b.id;editing();
+}
+function render(){
+ const program=$('program');program.replaceChildren();const outer=$('outer');outer.hidden=selected===null;
+ $('where').textContent=selected===null?'入れる場所：プログラムの一番下':'入れる場所：えらんだ「くり返す」の中';
+ if(!blocks.length)program.append(el('li','ここにブロックがならびます。'));
+ function section(list,parent){
+  list.forEach((b,i)=>{
+   const li=el('li');li.dataset.block=b.id;li.className='block '+b.kind;
+   const row=el('div');row.className='row';row.append(el('strong',startcodes[b.kind]));
+   if(b.kind==='forward'||b.kind==='repeat'){
+    const s=el('select');s.setAttribute('aria-label',b.kind==='forward'?'進むマスの数':'くり返す回数');const min=b.kind==='repeat'?2:1,max=b.kind==='repeat'?8:9;
+    for(let j=min;j<=max;j++){const o=el('option',j+(b.kind==='repeat'?' 回':' マス'));o.value=j;s.append(o)}s.value=b.n;
+    s.onchange=()=>{b.n=Number(s.value);restore('数を変えました。「スタート」でたしかめよう。')};row.append(s);
+   }
+   const controls=el('div');controls.className='row controls';const reorder=d=>()=>{[list[i],list[i+d]]=[list[i+d],list[i]];editing()};
+   const up=btn('↑',reorder(-1),'ブロックを上へ'),dn=btn('↓',reorder(1),'ブロックを下へ');if(i===0)up.dataset.boundary='yes';if(i===list.length-1)dn.dataset.boundary='yes';
+   controls.append(up,dn,btn('×',()=>{list.splice(i,1);if(selected===b.id)selected=null;editing()},'ブロックを消す'));row.append(controls);li.append(row);
+   if(b.kind==='repeat'){const t=btn(selected===b.id?'ここに入れています':'この中に入れる',()=>{selected=b.id;render()});t.setAttribute('aria-pressed',String(selected===b.id));li.append(t);
+    const sub=el('ol');sub.className='inside';if(!b.children.length)sub.append(el('li','中に入れるブロックを上からえらぼう。'));section(b.children,sub);li.append(sub)}
+   parent.append(li)
+  });
+ }
+ section(blocks,program);paintActive();buttons();
+}
+$('palette').querySelectorAll('button').forEach(b=>{b.onclick=()=>add(b.dataset.add);b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',b.dataset.add)});
+$('program').ondragover=e=>{if(!running){e.preventDefault();$('program').classList.add('drop')}};
+$('program').ondragleave=()=>$('program').classList.remove('drop');
+$('program').ondrop=e=>{e.preventDefault();$('program').classList.remove('drop');add(e.dataTransfer.getData('text/plain'))};
+$('outer').onclick=()=>{selected=null;render()};
+$('clear').onclick=()=>{if(confirm('ならべたブロックを全部消しますか？')){blocks=[];selected=null;editing()}};
+$('level').onchange=()=>{
+ if(blocks.length&&!confirm('もんだいを変えると、ならべたブロックが消えます。変えますか？')){$('level').value=stages.indexOf(stage);return}
+ stage=stages[Number($('level').value)];blocks=[];selected=null;$('task').textContent=stage.text;restore('まず、車の向きを見てみよう。');render();
+};
+$('task').textContent=stage.text;restore('まず、車の向きを見てみよう。');render();
+</script>
+</html>
