@@ -62,7 +62,7 @@
   const [minX,minY,maxX,maxY]=bounds(map.nodes), spanX=maxX-minX,spanY=maxY-minY;
   let state=null, net=null, timer=0, zoom='follow', inspected=null, waiting=false, networkText='', resultSerial=-1;
   const fx=window.NakatetsuEffects;
-  let trainOrigin=null, chosenDirection=null, reachMode=false, trip=null, camera=null;
+  let mascotOrigin=null, chosenDirection=null, reachMode=false, trip=null, camera=null;
   let reachCache=null,catalogMode="all",catalogStation=null;
   // Retain one deterministic legal route for each exact-step destination.
   function destinations(){
@@ -176,6 +176,11 @@
     $('zoom-all').setAttribute('aria-pressed',String(zoom==='all'));$('zoom-player').setAttribute('aria-pressed',String(zoom==='follow'));
     return camera.bounds;
   }
+  function mascotPosition(player,i){
+    const n=nodes[player.node];
+    // Each player's offset is constant, even when sharing a spot.
+    return [n.x+(i?12:-12),n.y+18];
+  }
   function drawMap(legal){
     const win=setCamera(), p=nodes[state.players[state.turn].node], g=svg('g');
     const can=new Set(isMine()&&!waiting&&!reachMode&&!trip?legal.filter(a=>a.type==='move').map(a=>a.to):[]);
@@ -214,16 +219,23 @@
       hit.addEventListener('click',()=>tileTap(id));g.append(hit);
     }
     state.players.forEach((player,i)=>{
-      const n=nodes[player.node],shared=state.players.every(q=>q.node===player.node);
-      const x=n.x+(shared?i*29-14.5:0), y=n.y+8;
-      const t=svg('g',{transform:`translate(${x} ${y})`,'aria-hidden':'true','pointer-events':'none'});
-      const shape=svg('g'),fill=i?'#a6401d':'#155d84';
-      const inside=svg('g',{transform:'scale(1.65)'});
-      inside.append(svg('rect',{x:-10,y:0,width:20,height:16,rx:2,fill,stroke:'#fff7df','stroke-width':1.5}));
-      inside.append(svg('rect',{x:-8,y:14,width:4,height:4,fill:'#24383a'}),svg('rect',{x:4,y:14,width:4,height:4,fill:'#24383a'}));
-      const n0=svg('text',{x:0,y:12,class:'train-id'});n0.textContent=i+1;inside.append(n0);
-      shape.append(inside);t.append(shape);g.append(t);
-      const old=trainOrigin?.[i];if(old)fx?.animateTrain(shape,old[0]-x,old[1]-y);
+      const [x,y]=mascotPosition(player,i);
+      const t=svg('g',{transform:`translate(${x} ${y})`,'aria-hidden':'true','pointer-events':'none',class:'mascot','data-player':i});
+      const shape=svg('g',{class:'mascot-motion'}), fur=i?'#ef9552':'#82c8e0', scarf=i?'#a6401d':'#155d84', outline='#243830';
+      const inner=svg('g',{transform:'scale(1.12)'});
+      const feet=[-6,6].map(cx=>svg('ellipse',{cx,cy:13,rx:4.3,ry:3.1,fill:outline,class:'mascot-foot'}));
+      const body=svg('g',{class:'mascot-body'});
+      body.append(svg('path',{d:'M 7 5 Q 14 0 20 2 Q 19 11 9 11 Z',fill:fur,stroke:outline,'stroke-width':1.3}));
+      body.append(svg('path',{d:'M 15 2 Q 17 1 20 2 Q 20 5 18 7 L 15 6 Z',fill:'#fff2d4'}));
+      body.append(svg('ellipse',{cx:0,cy:8,rx:9,ry:7,fill:fur,stroke:outline,'stroke-width':1.3}));
+      body.append(svg('path',{d:'M -11 -4 L -10 -18 L -3 -13 Q 0 -14 3 -13 L 10 -18 L 11 -4 Q 10 4 0 5 Q -10 4 -11 -4Z',fill:fur,stroke:outline,'stroke-width':1.5,'stroke-linejoin':'round'}));
+      body.append(svg('path',{d:'M -8 -4 Q -4 -4 0 1 Q 4 -4 8 -4 Q 7 2 0 4 Q -7 2 -8 -4Z',fill:'#fff2d4'}));
+      body.append(svg('path',{d:'M -7 -13 L -6 -9 L -4 -10Z M 7 -13 L 6 -9 L 4 -10Z',fill:'#fff2d4'}));
+      body.append(svg('circle',{cx:-4.3,cy:-5,r:1.25,fill:outline}),svg('circle',{cx:4.3,cy:-5,r:1.25,fill:outline}),svg('circle',{cx:0,cy:0,r:1.45,fill:outline}));
+      body.append(svg('circle',{cx:0,cy:8.5,r:5.5,fill:scarf,stroke:'#fff6e0','stroke-width':.7}));
+      const num=svg('text',{x:0,y:11.5,class:'mascot-id'});num.textContent=i+1;body.append(num);
+      inner.append(...feet,body);shape.append(inner);t.append(shape);g.append(t);
+      const old=mascotOrigin?.[i];if(old)fx?.animateMascot(shape,body,feet,old[0]-x,old[1]-y);
     });
     if(reachMode){
       for(const [id] of destinations()){
@@ -233,7 +245,7 @@
         target.addEventListener('click',()=>beginTrip(id));g.append(target);
       }
     }
-    trainOrigin=null;
+    mascotOrigin=null;
     overlay.replaceChildren(g);
   }
   function flag(text){const div=html('div',text,'quiet');return div;}
@@ -480,7 +492,7 @@
     if(!next||typeof next!=='object')return false;
     if(next.phase==='end'&&state?.phase!=='end')requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}));
     if(state&&next.serial>state.serial&&['move','arrive'].includes(next.last?.type)){
-      trainOrigin=state.players.map((p,i)=>{const n=nodes[p.node];return [n.x+(state.players.every(q=>q.node===p.node)?i*29-14.5:0),n.y+8];});
+      mascotOrigin=state.players.map((p,i)=>p.node!==next.players[i].node?mascotPosition(p,i):null);
     }
     fx?.update(state,next);
     if(trip&&state&&next.serial>state.serial){
