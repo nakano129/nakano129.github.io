@@ -62,7 +62,7 @@
   const [minX,minY,maxX,maxY]=bounds(map.nodes), spanX=maxX-minX,spanY=maxY-minY;
   let state=null, net=null, timer=0, zoom='follow', inspected=null, waiting=false, networkText='', resultSerial=-1;
   const fx=window.NakatetsuEffects;
-  let mascotOrigin=null, chosenDirection=null, reachMode=false, trip=null, camera=null;
+  let mascotOrigin=null, chosenDirection=null, reachMode=false, trip=null, camera=null, previewFrame=null, arrivalFrame=null;
   let reachCache=null,catalogMode="all",catalogStation=null;
   // Retain one deterministic legal route for each exact-step destination.
   function destinations(){
@@ -82,12 +82,13 @@
   }
   function toggleReach(){
     if(!state||state.phase!=='move'||!isMine()||waiting||trip)return;
-    chosenDirection=null;reachMode=!reachMode;render();queue();
+    chosenDirection=null;reachMode=!reachMode;previewFrame=null;arrivalFrame=null;render();queue();
   }
   function beginTrip(id){
     if(trip||!reachMode)return;
     const route=destinations().get(id);if(!route?.length)return;
-    trip={destination:id,path:route.slice(),pending:null};
+    trip={destination:id,path:route.slice(),pending:null,frame:previewFrame??fitFrame(nodes[state.players[state.turn].node],route)};
+    arrivalFrame=null;previewFrame=null;
     reachMode=false;chosenDirection=null;
     render();queue();
   }
@@ -150,31 +151,33 @@
     inspected=id;render();
   }
   const isMine=()=>!!state&&(net?state.turn===net.seat:state.turn===0);
+  function makeFrame(anchor,cx,cy,w,h){
+    return {anchor,view:[cx-w/2,cy-h/2,w,h],bounds:[cx-w/2,cy-h/2,cx+w/2,cy+h/2]};
+  }
+  function nearFrame(p){
+    return makeFrame(p,p.x+18,p.y+12,Math.min(spanX+150,Math.max(520,spanX*.45)),
+      Math.min(spanY+145,Math.max(380,spanY*.46)));
+  }
+  function fitFrame(p,ids){
+    const [l,t,r,b]=bounds([p,...ids.map(id=>nodes[id])]);
+    return makeFrame(p,(l+r)/2,(t+b)/2,Math.max(520,r-l+145),Math.max(380,b-t+125));
+  }
   function setCamera(){
-    if(!camera){
-      const p=nodes[state?.players[state.turn]?.node??engine.start];
-      let w=spanX+150,h=spanY+145,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-      if(zoom==='follow'&&p){
-        // Frame the journey when dice are rolled, not on every step. The
-        // three extra steps cover any card that can still be used this roll.
-        const atRoll=state?.phase==='move', extra=state?.step===0?3:0;
-        const depth=atRoll?state.remaining+extra:0;
-        const q=[[p.id,0]],seen=new Set([p.id]);
-        for(let i=0;i<q.length;i++){
-          const [id,hops]=q[i];if(hops>=depth)continue;
-          for(const to of links.get(id))if(!seen.has(to)){seen.add(to);q.push([to,hops+1]);}
-        }
-        const [l,t,r,b]=bounds(q.map(([id])=>nodes[id]));
-        w=Math.min(spanX+150,Math.max(470,r-l+195));
-        h=Math.min(spanY+145,Math.max(350,b-t+170));
-        cx=(l+r)/2+20;cy=(t+b)/2+14;
+    const p=nodes[state?.players[state.turn]?.node??engine.start];
+    if(!camera)camera=nearFrame(p);
+    let display;
+    if(zoom==='all'){
+      display=makeFrame(camera.anchor,(minX+maxX)/2,(minY+maxY)/2,spanX+150,spanY+145);
+    }else{
+      if(reachMode&&!previewFrame){
+        previewFrame=fitFrame(p,[...new Set(Array.from(destinations().values()).flat())]);
       }
-      camera={anchor:p,view:[cx-w/2,cy-h/2,w,h],bounds:[cx-w/2,cy-h/2,cx+w/2,cy+h/2]};
+      display=trip?.frame||arrivalFrame||(reachMode?previewFrame:null)||camera;
     }
-    const viewBox=camera.view.join(' ');
+    const viewBox=display.view.join(' ');
     if(mapEl.getAttribute('viewBox')!==viewBox)mapEl.setAttribute('viewBox',viewBox);
     $('zoom-all').setAttribute('aria-pressed',String(zoom==='all'));$('zoom-player').setAttribute('aria-pressed',String(zoom==='follow'));
-    return camera.bounds;
+    return {...display};
   }
   function mascotPosition(player,i){
     const n=nodes[player.node];
@@ -182,9 +185,9 @@
     return [n.x+(i?12:-12),n.y+18];
   }
   function drawMap(legal){
-    const win=setCamera(), p=nodes[state.players[state.turn].node], g=svg('g');
+    const displayed=setCamera(),win=displayed.bounds, p=nodes[state.players[state.turn].node], g=svg('g');
     const can=new Set(isMine()&&!waiting&&!reachMode&&!trip?legal.filter(a=>a.type==='move').map(a=>a.to):[]);
-    const anchor=camera.anchor??p;
+    const anchor=displayed.anchor??p;
     const important=[anchor.id];if(inspected)important.push(inspected);
     for(const id of ['sakuramachi','anjo','mikawaanjo','shinanjo','shinden','sakurai','denpark','minamianjo']){
       const n=nodes[id];if(n&&n.x>win[0]+22&&n.x<win[2]-32&&n.y>win[1]+30&&n.y<win[3]-18&&!important.includes(id))important.push(id);
@@ -498,12 +501,19 @@
     if(trip&&state&&next.serial>state.serial){
       if(trip.pending===next.players[state.turn]?.node&&next.serial===state.serial+1&&next.step===state.step+1){
         trip.path.shift();trip.pending=null;
-        if(!trip.path.length)trip=null;
+        if(!trip.path.length){arrivalFrame=trip.frame;trip=null;}
       }else trip=null;
     }
-    if(!state||next.turn!==state.turn||next.round!==state.round||
-      (next.phase==='move'&&state.phase==='roll'))camera=null;
-    if(next.phase!=='move'||next.turn!==state?.turn){reachMode=false;trip=null;}
+    if(!state||next.turn!==state.turn||next.round!==state.round){
+      camera=null;previewFrame=null;arrivalFrame=null;
+    }else if(!trip&&!arrivalFrame&&camera&&next.step>state.step&&zoom==='follow'){
+      // Keep zoom and camera still while the piece remains comfortably in view.
+      // Recenter only when a manually moved piece is about to leave the map.
+      const p=nodes[next.players[next.turn].node],[l,t,r,b]=camera.bounds;
+      if(p.x<l+30||p.x>r-35||p.y<t+30||p.y>b-35)camera=nearFrame(p);
+    }
+    if(next.remaining!==state?.remaining&&reachMode)previewFrame=null;
+    if(next.phase!=='move'||next.turn!==state?.turn){reachMode=false;previewFrame=null;trip=null;}
     if(next.serial!==state?.serial||next.turn!==state?.turn||next.phase!==state?.phase)chosenDirection=null;
     waiting=false;state=next;inspected=null;
     $('setup').hidden=true;$('game').hidden=false;
@@ -511,7 +521,7 @@
   }
   function showSetup(){
     if(catalog.open)catalog.close();
-    camera=null;clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
+    camera=null;previewFrame=null;arrivalFrame=null;clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
     $('setup').hidden=false;$('game').hidden=true;$('result').hidden=true;$('online-game-status').textContent='';$('cpu-start').focus();
   }
   function showMode(){
@@ -524,7 +534,7 @@
   });
   $('exit').addEventListener('click',()=>{if(state?.phase!=='end'&&!confirm('いまの試合を終わって、最初の画面にもどりますか？'))return;if(net?.leave)net.leave();else showSetup();});
   $('zoom-all').addEventListener('click',()=>{if(zoom==='all')return;zoom='all';camera=null;if(state)drawMap(engine.legal(state));});
-  $('zoom-player').addEventListener('click',()=>{if(zoom==='follow')return;zoom='follow';camera=null;if(state)drawMap(engine.legal(state));});
+  $('zoom-player').addEventListener('click',()=>{zoom='follow';camera=null;previewFrame=null;arrivalFrame=null;if(state)drawMap(engine.legal(state));});
   document.addEventListener('nakatetsu-speed',queue);
   for(const k of Object.keys(engine.strategies||{})){const opt=Array.from($('cpu-strategy').options).find(n=>n.value===k);if(opt)opt.textContent=engine.strategies[k]||agents[k];}
   const sources=Array.isArray(map.sources)?map.sources:[];
@@ -541,7 +551,7 @@
   baseMap();
   window.NakatetsuUI=Object.freeze({
     engine,
-    enterOnline({seat,sendAction,leave}){clearTimeout(timer);camera=null;net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
+    enterOnline({seat,sendAction,leave}){clearTimeout(timer);camera=null;previewFrame=null;arrivalFrame=null;net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
     setState,getState:()=>state,showSetup,
     setStatus(s){
       networkText=String(s||'');$('online-game-status').textContent=networkText;
