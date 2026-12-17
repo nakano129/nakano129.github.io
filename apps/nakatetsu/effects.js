@@ -90,10 +90,15 @@
   }
   window.NakatetsuEffects=Object.freeze({
     update,
-    animateTrain(inner,dx,dy){
+    animateMascot(inner,body,feet,dx,dy){
       if(reduced.matches||!inner?.animate||(!dx&&!dy))return;
+      const duration=Math.min(920,195/Number(speed));
       inner.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0px,0px)'}],
-        {duration:Math.min(920,190/Number(speed)),easing:'ease-out'});
+        {duration,easing:'linear'});
+      const k=offsets=>offsets.map(([x,y])=>({transform:'translate('+x+'px,'+y+'px)'}));
+      body.animate(k([[0,0],[0,-2.7],[0,-.5],[0,-2.7],[0,0]]),{duration});
+      feet[0].animate(k([[0,0],[-2,-3],[1,0],[2,-.5],[0,0]]),{duration});
+      feet[1].animate(k([[0,0],[2,-.5],[-1,0],[-2,-3],[0,0]]),{duration});
     },
     delay(ms){return Math.max(65,ms/Number(speed));},
     rollDelay(){return duration();},
