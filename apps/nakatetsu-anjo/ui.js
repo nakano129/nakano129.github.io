@@ -348,8 +348,8 @@
       const c=html('div',null,'player');c.dataset.current=String(state.turn===i&&state.phase!=='end');
       const name=html('div',null,'name');name.append(html('span',String(i+1),'train-label'),document.createTextNode(p.name));c.append(name,amount(p.cash));return c;
     }));
-    const can=isMine()&&!waiting, stage=$('actions'), station=$('station-info'), dock=$('map-dpad');
-    stage.replaceChildren();station.replaceChildren();dock.replaceChildren();dock.hidden=true;
+    const can=isMine()&&!waiting, stage=$('actions'), station=$('station-info'), dock=$('map-dpad'), branch=$('map-branch');
+    stage.replaceChildren();station.replaceChildren();dock.replaceChildren();dock.hidden=true;branch.replaceChildren();branch.hidden=true;
     if(current){
       const line=html('strong');line.append(named(current));station.append(line);
       if(regions[current.region])station.append(document.createTextNode(' ｜ '),ruby(...regions[current.region]),document.createTextNode(' ｜ '+types[current.type]));
@@ -415,7 +415,7 @@
       if(chosenDirection&&groups[chosenDirection]?.length>1){
         const info=dirs[chosenDirection],list=html('div',null,'path-buttons');list.id='branch-choices';
         list.setAttribute('role','group');list.setAttribute('aria-label',info.label+'に進む道を選ぶ');
-        ctl.append(html('p',info.symbol+' '+info.label+'に進む道をえらぼう。','branch-title'),list);
+        branch.append(html('p',info.symbol+' '+info.label+'に進む道をえらぼう。','branch-title'),list);branch.hidden=false;
         for(const [j,a] of groups[chosenDirection].entries()){
           const n=nodes[a.to],goal=nextStation(current.id,n.id),b=button(null,e=>{const f=e.detail===0;run(a);if(f)restoreDirectionFocus();});
           b.append(html('span',String(j+1),'branch-no'),named(goal));
@@ -449,12 +449,13 @@
   }
   function directFromKeyboard(e){
     const dir=Object.keys(dirs).find(k=>dirs[k].key===e.key);
-    if(!dir||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!e.target.closest('.direction-pad,.move-control'))return;
+    if(!dir||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!e.target.closest('.direction-pad,.move-control,.map-branch'))return;
     const btn=document.querySelector(`.direction-pad button[data-direction="${dir}"]:not(:disabled)`);
     if(!btn)return;e.preventDefault();btn.click();
   }
   $('actions').addEventListener('keydown',directFromKeyboard);
   $('map-dpad').addEventListener('keydown',directFromKeyboard);
+  $('map-branch').addEventListener('keydown',directFromKeyboard);
   function queue(){
     clearTimeout(timer);
     if(!state||state.phase==='end'||waiting)return;

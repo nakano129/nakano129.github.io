@@ -69,3 +69,9 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 .move-control{padding:.38rem .5rem}.move-control .move-tip{margin-bottom:0}
 
 .mascot-id{font:900 8px system-ui,sans-serif;fill:#fff;text-anchor:middle}
+
+/* Branch choice floats above the board without shifting the game layout. */
+.map-branch{position:absolute;z-index:3;top:3.85rem;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 1rem));max-height:min(46%,240px);overflow:auto;overscroll-behavior:contain;padding:.4rem .55rem .48rem;background:#fffdf3f7;border:2px solid #31534d;border-radius:10px;box-shadow:0 2px 7px #142f3b44}
+.map-branch .branch-title{margin:0 0 .36rem}.map-branch .path-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:.36rem}
+.map-branch button{background:#fffef6;min-width:0;overflow-wrap:anywhere;text-align:left;line-height:1.22}
+.map-branch button small{margin-top:.12rem}
