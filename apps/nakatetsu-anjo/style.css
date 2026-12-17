@@ -85,3 +85,6 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 #roll-stop:focus-visible .roll-center-card{outline:3px solid white;outline-offset:6px}
 @keyframes center-roll{0%,100%{transform:rotate(-16deg) scale(.93)}50%{transform:rotate(15deg) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){#roll-center-face{animation:none}}
+
+#roll-center-face.still{animation:none;transform:none}
+#roll-stop[aria-disabled=true]{cursor:default}

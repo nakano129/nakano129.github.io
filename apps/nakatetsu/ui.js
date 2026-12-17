@@ -274,9 +274,13 @@
   const rollDialog=$('roll-dialog'), rollStop=$('roll-stop'), rollFace=$('roll-center-face');
   const rollSeq=[4,11,2,9,6,12,8,3,10,5,7,1];
   const rollReduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let pendingRoll=null,rollFrame=0;
+  const rollLabel=$('roll-label');
+  let pendingRoll=null,rollFrame=0,rollHold=0,rollLocked=false;
   function closeRoll(){
     pendingRoll=null;cancelAnimationFrame(rollFrame);rollFrame=0;
+    clearTimeout(rollHold);rollHold=0;rollLocked=false;
+    rollStop.removeAttribute('aria-disabled');rollFace.classList.remove('still');
+    rollLabel.textContent='タップで止める';
     if(rollDialog.open)rollDialog.close();
   }
   function startRoll(){
@@ -285,7 +289,7 @@
     const start=performance.now();rollFace.textContent=rollReduced.matches?'✦':String(rollSeq[0]);
     rollDialog.showModal();rollStop.focus({preventScroll:true});fx?.beginRoll();
     function spin(now){
-      if(pendingRoll===null)return;
+      if(pendingRoll===null||rollLocked)return;
       rollFace.textContent=rollReduced.matches?'✦':String(rollSeq[Math.floor((now-start)/73)%rollSeq.length]);
       rollFrame=requestAnimationFrame(spin);
     }
@@ -295,12 +299,20 @@
   rollStop.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();});
   rollStop.addEventListener('click',()=>{
     const serial=pendingRoll;
-    closeRoll();
-    if(serial===null||!isMine()||waiting||state.phase!=='roll'||state.serial!==serial)return;
-    const pressed=run({type:'roll'});
-    if(!pressed)$('actions').querySelector('button')?.focus({preventScroll:true});
-    else $('map-dpad').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    if(serial===null||rollLocked||!isMine()||waiting||state.phase!=='roll'||state.serial!==serial)return;
+    rollLocked=true;cancelAnimationFrame(rollFrame);rollFrame=0;
+    rollStop.setAttribute('aria-disabled','true');rollFace.classList.add('still');
+    rollFace.textContent='…';rollLabel.textContent='出目を確認中';
+    if(!run({type:'roll'})){closeRoll();$('actions').querySelector('button')?.focus({preventScroll:true});}
   });
+  function showRollResult(next){
+    rollFace.textContent=String(next.die);rollLabel.textContent='出た目：'+next.die;
+    fx?.playResult();
+    rollHold=setTimeout(()=>{
+      closeRoll();if(state)fx?.update(null,state);
+      $('map-dpad').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    },1000);
+  }
   const catalog=$('catalog');
   function drawCatalog(){
     if(!catalog.open||!state)return;
@@ -522,12 +534,15 @@
   }
   function setState(next){
     if(!next||typeof next!=='object')return false;
-    if(pendingRoll!==null&&(next.serial!==pendingRoll||next.phase!=='roll'))closeRoll();
+    if(pendingRoll!==null){
+      if(!rollHold&&rollLocked&&next.serial===pendingRoll+1&&next.last?.type==='roll'&&Number.isInteger(next.die))showRollResult(next);
+      else if((rollHold&&next.serial!==pendingRoll+1)||(!rollHold&&(next.serial!==pendingRoll||next.phase!=='roll')))closeRoll();
+    }
     if(next.phase==='end'&&state?.phase!=='end')requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}));
     if(state&&next.serial>state.serial&&['move','arrive'].includes(next.last?.type)){
       mascotOrigin=state.players.map((p,i)=>p.node!==next.players[i].node?mascotPosition(p,i):null);
     }
-    fx?.update(state,next);
+    if(!rollHold)fx?.update(state,next);
     if(trip&&state&&next.serial>state.serial){
       if(trip.pending===next.players[state.turn]?.node&&next.serial===state.serial+1&&next.step===state.step+1){
         trip.path.shift();trip.pending=null;
@@ -586,7 +601,7 @@
     setState,getState:()=>state,showSetup,
     setStatus(s){
       networkText=String(s||'');$('online-game-status').textContent=networkText;
-      if(pendingRoll!==null&&/通信が切れ|部屋を出ました/.test(networkText))closeRoll();
+      if(pendingRoll!==null&&/通信が切れ|部屋を出ました/.test(networkText)){closeRoll();if(state)fx?.update(null,state);}
       if(trip&&/通信が切れ|部屋を出ました/.test(networkText)){trip=null;reachMode=false;clearTimeout(timer);if(state)render();}
     }
   });

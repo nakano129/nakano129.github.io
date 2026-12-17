@@ -72,14 +72,16 @@
     if(!news&&die===shown)return;
     shown=die;clearFace(true);
     el('die-summary').textContent='サイコロの目は、'+die+'です。';
-    if(!news)return;
+    if(news)playResult();
+  }
+  function playResult(){
     if(audible&&ctx?.state==='running'){
       stopSounds();const at=ctx.currentTime;
       tone(at,620,.106,.075);tone(at+.047,820,.142,.065);
     }
   }
   window.NakatetsuEffects=Object.freeze({
-    update,
+    update,playResult,
     animateMascot(inner,body,feet,dx,dy){
       if(reduced.matches||!inner?.animate||(!dx&&!dy))return;
       const duration=Math.min(920,195/Number(speed));
