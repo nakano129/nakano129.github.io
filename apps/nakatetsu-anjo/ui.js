@@ -62,7 +62,7 @@
   const [minX,minY,maxX,maxY]=bounds(map.nodes), spanX=maxX-minX,spanY=maxY-minY;
   let state=null, net=null, timer=0, zoom='follow', inspected=null, waiting=false, networkText='', resultSerial=-1;
   const fx=window.NakatetsuEffects;
-  let trainOrigin=null, chosenDirection=null, reachMode=false, trip=null;
+  let trainOrigin=null, chosenDirection=null, reachMode=false, trip=null, camera=null;
   let reachCache=null,catalogMode="all",catalogStation=null;
   // Retain one deterministic legal route for each exact-step destination.
   function destinations(){
@@ -88,7 +88,7 @@
     if(trip||!reachMode)return;
     const route=destinations().get(id);if(!route?.length)return;
     trip={destination:id,path:route.slice(),pending:null};
-    reachMode=false;chosenDirection=null;zoom='follow';
+    reachMode=false;chosenDirection=null;
     render();queue();
   }
   function amount(y){return html('span',engine.formatYen(y),'money single');}
@@ -151,31 +151,41 @@
   }
   const isMine=()=>!!state&&(net?state.turn===net.seat:state.turn===0);
   function setCamera(){
-    const p=nodes[state?.players[state.turn]?.node??engine.start];
-    let w,h,cx,cy;
-    if(zoom==='all'||!p){
-      w=spanX+135;h=spanY+110;cx=(minX+maxX)/2;cy=(minY+maxY)/2;
-    }else if(reachMode){
-      const [l,t,r,b]=bounds([p,...Array.from(destinations().keys(),id=>nodes[id])]);
-      w=Math.max(470,r-l+150);h=Math.max(350,b-t+135);cx=(l+r)/2;cy=(t+b)/2;
-    }else{
-      w=Math.min(spanX+120,Math.max(470,spanX*.51));h=Math.min(spanY+90,Math.max(350,spanY*.52));cx=p.x;cy=p.y;
+    if(!camera){
+      const p=nodes[state?.players[state.turn]?.node??engine.start];
+      let w=spanX+150,h=spanY+145,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+      if(zoom==='follow'&&p){
+        // Frame the journey when dice are rolled, not on every step. The
+        // three extra steps cover any card that can still be used this roll.
+        const atRoll=state?.phase==='move', extra=state?.step===0?3:0;
+        const depth=atRoll?state.remaining+extra:0;
+        const q=[[p.id,0]],seen=new Set([p.id]);
+        for(let i=0;i<q.length;i++){
+          const [id,hops]=q[i];if(hops>=depth)continue;
+          for(const to of links.get(id))if(!seen.has(to)){seen.add(to);q.push([to,hops+1]);}
+        }
+        const [l,t,r,b]=bounds(q.map(([id])=>nodes[id]));
+        w=Math.min(spanX+150,Math.max(470,r-l+195));
+        h=Math.min(spanY+145,Math.max(350,b-t+170));
+        cx=(l+r)/2+20;cy=(t+b)/2+14;
+      }
+      camera={anchor:p,view:[cx-w/2,cy-h/2,w,h],bounds:[cx-w/2,cy-h/2,cx+w/2,cy+h/2]};
     }
-    const center=(v,low,high,extent)=>Math.max(low-45+extent/2,Math.min(high+45-extent/2,v));
-    if(zoom!=='all'&&!reachMode){cx=center(cx,minX,maxX,w);cy=center(cy,minY,maxY,h);}
-    mapEl.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);
+    const viewBox=camera.view.join(' ');
+    if(mapEl.getAttribute('viewBox')!==viewBox)mapEl.setAttribute('viewBox',viewBox);
     $('zoom-all').setAttribute('aria-pressed',String(zoom==='all'));$('zoom-player').setAttribute('aria-pressed',String(zoom==='follow'));
-    return [cx-w/2,cy-h/2,cx+w/2,cy+h/2];
+    return camera.bounds;
   }
   function drawMap(legal){
     const win=setCamera(), p=nodes[state.players[state.turn].node], g=svg('g');
     const can=new Set(isMine()&&!waiting&&!reachMode&&!trip?legal.filter(a=>a.type==='move').map(a=>a.to):[]);
-    const important=[p.id,...can];if(inspected)important.push(inspected);
+    const anchor=camera.anchor??p;
+    const important=[anchor.id];if(inspected)important.push(inspected);
     for(const id of ['sakuramachi','anjo','mikawaanjo','shinanjo','shinden','sakurai','denpark','minamianjo']){
       const n=nodes[id];if(n&&n.x>win[0]+22&&n.x<win[2]-32&&n.y>win[1]+30&&n.y<win[3]-18&&!important.includes(id))important.push(id);
     }
     const selection=[];
-    const candidates=map.nodes.filter(n=>n.type==='property'&&n.x>win[0]+14&&n.x<win[2]-14&&n.y>win[1]+26&&n.y<win[3]-12).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+    const candidates=map.nodes.filter(n=>n.type==='property'&&n.x>win[0]+14&&n.x<win[2]-14&&n.y>win[1]+26&&n.y<win[3]-12).sort((a,b)=>Math.hypot(a.x-anchor.x,a.y-anchor.y)-Math.hypot(b.x-anchor.x,b.y-anchor.y));
     for(const id of important){const n=nodes[id];if(n&&!selection.includes(n))selection.push(n);}
     for(const n of candidates){if(selection.length>=(zoom==='follow'?13:22))break;if(selection.every(m=>Math.abs(n.x-m.x)>92||Math.abs(n.y-m.y)>34))selection.push(n);}
     // Generic card/plus labels overlap the route markers at dense junctions.
@@ -323,7 +333,8 @@
       const c=html('div',null,'player');c.dataset.current=String(state.turn===i&&state.phase!=='end');
       const name=html('div',null,'name');name.append(html('span',String(i+1),'train-label'),document.createTextNode(p.name));c.append(name,amount(p.cash));return c;
     }));
-    const can=isMine()&&!waiting, stage=$('actions'), station=$('station-info');stage.replaceChildren();station.replaceChildren();
+    const can=isMine()&&!waiting, stage=$('actions'), station=$('station-info'), dock=$('map-dpad');
+    stage.replaceChildren();station.replaceChildren();dock.replaceChildren();dock.hidden=true;
     if(current){
       const line=html('strong');line.append(named(current));station.append(line);
       if(regions[current.region])station.append(document.createTextNode(' ｜ '),ruby(...regions[current.region]),document.createTextNode(' ｜ '+types[current.type]));
@@ -385,7 +396,7 @@
         }
         pad.append(k);
       }
-      ctl.append(pad);pad.append(core);stage.append(ctl);
+      dock.append(pad);dock.hidden=false;pad.append(core);stage.append(ctl);
       if(chosenDirection&&groups[chosenDirection]?.length>1){
         const info=dirs[chosenDirection],list=html('div',null,'path-buttons');list.id='branch-choices';
         list.setAttribute('role','group');list.setAttribute('aria-label',info.label+'に進む道を選ぶ');
@@ -421,12 +432,14 @@
     const pad=document.querySelector('.direction-pad');
     (pad?.querySelector(`button[data-direction="${dir}"]:not(:disabled)`)||pad?.querySelector('button:not(:disabled)')||document.querySelector('#actions button:not(:disabled)'))?.focus({preventScroll:true});
   }
-  $('actions').addEventListener('keydown',e=>{
+  function directFromKeyboard(e){
     const dir=Object.keys(dirs).find(k=>dirs[k].key===e.key);
-    if(!dir||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!e.target.closest('.move-control'))return;
+    if(!dir||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!e.target.closest('.direction-pad,.move-control'))return;
     const btn=document.querySelector(`.direction-pad button[data-direction="${dir}"]:not(:disabled)`);
     if(!btn)return;e.preventDefault();btn.click();
-  });
+  }
+  $('actions').addEventListener('keydown',directFromKeyboard);
+  $('map-dpad').addEventListener('keydown',directFromKeyboard);
   function queue(){
     clearTimeout(timer);
     if(!state||state.phase==='end'||waiting)return;
@@ -476,6 +489,8 @@
         if(!trip.path.length)trip=null;
       }else trip=null;
     }
+    if(!state||next.turn!==state.turn||next.round!==state.round||
+      (next.phase==='move'&&state.phase==='roll'))camera=null;
     if(next.phase!=='move'||next.turn!==state?.turn){reachMode=false;trip=null;}
     if(next.serial!==state?.serial||next.turn!==state?.turn||next.phase!==state?.phase)chosenDirection=null;
     waiting=false;state=next;inspected=null;
@@ -484,7 +499,7 @@
   }
   function showSetup(){
     if(catalog.open)catalog.close();
-    clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
+    camera=null;clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
     $('setup').hidden=false;$('game').hidden=true;$('result').hidden=true;$('online-game-status').textContent='';$('cpu-start').focus();
   }
   function showMode(){
@@ -496,8 +511,8 @@
     setState(engine.create({seed,names:['あなた','コンピュータ']}));
   });
   $('exit').addEventListener('click',()=>{if(state?.phase!=='end'&&!confirm('いまの試合を終わって、最初の画面にもどりますか？'))return;if(net?.leave)net.leave();else showSetup();});
-  $('zoom-all').addEventListener('click',()=>{zoom='all';if(state)drawMap(engine.legal(state));});
-  $('zoom-player').addEventListener('click',()=>{zoom='follow';if(state)drawMap(engine.legal(state));});
+  $('zoom-all').addEventListener('click',()=>{if(zoom==='all')return;zoom='all';camera=null;if(state)drawMap(engine.legal(state));});
+  $('zoom-player').addEventListener('click',()=>{if(zoom==='follow')return;zoom='follow';camera=null;if(state)drawMap(engine.legal(state));});
   document.addEventListener('nakatetsu-speed',queue);
   for(const k of Object.keys(engine.strategies||{})){const opt=Array.from($('cpu-strategy').options).find(n=>n.value===k);if(opt)opt.textContent=engine.strategies[k]||agents[k];}
   const sources=Array.isArray(map.sources)?map.sources:[];
@@ -507,14 +522,14 @@
     h.append(ruby(label,kana));group.append(h,links);
     for(const n of map.nodes.filter(x=>x.type==='property'&&x.region===region)){
       const li=html('li'), go=button(null,()=>{if(!state){$('cpu-start').scrollIntoView({block:'nearest'});return;}
-        inspected=n.id;zoom='all';render();$('game').scrollIntoView({block:'start'});});
+        inspected=n.id;zoom='all';camera=null;render();$('game').scrollIntoView({block:'start'});});
       go.append(named(n));go.title=n.place==='rail'?'実在の鉄道駅':'ゲーム上の物件駅';li.append(go);links.append(li);
     }$('station-index').append(group);
   }
   baseMap();
   window.NakatetsuUI=Object.freeze({
     engine,
-    enterOnline({seat,sendAction,leave}){clearTimeout(timer);net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
+    enterOnline({seat,sendAction,leave}){clearTimeout(timer);camera=null;net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
     setState,getState:()=>state,showSetup,
     setStatus(s){
       networkText=String(s||'');$('online-game-status').textContent=networkText;

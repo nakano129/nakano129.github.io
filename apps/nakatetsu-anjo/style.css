@@ -60,3 +60,10 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 #catalog-body .property-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
 
 .catalog-local{font-size:.84rem;line-height:1.45;margin:.45rem 0}.catalog-local a{white-space:nowrap}
+
+/* Stable fixed map and bottom-right controls. The blank cells of the cross
+   never intercept taps on the board. */
+#game{overflow-anchor:none}.map-dpad{position:absolute;right:.56rem;bottom:.56rem;pointer-events:none;z-index:2}
+.map-dpad .direction-pad{margin:0;gap:3px;background:#fffef3eb;border:2px solid #31534d;padding:4px;border-radius:10px;box-shadow:0 2px 5px #142f3b55}
+.map-dpad .direction-key{pointer-events:auto}.map-dpad .direction-core{background:#f2f7ed;border-radius:6px}
+.move-control{padding:.38rem .5rem}.move-control .move-tip{margin-bottom:0}
