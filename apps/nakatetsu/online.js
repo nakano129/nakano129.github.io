@@ -7,7 +7,7 @@
   if(!ui?.engine||!el('room-host'))return;
   const gameMode=el('game-mode'), status=el('online-status'), hostBtn=el('room-host'), joinBtn=el('room-join'),
     readyBtn=el('room-ready'), codeIn=el('room-code-input'), codeOut=el('room-code'), leaveBtn=el('room-leave');
-  const PROTOCOL=1,NAMESPACE='nakatetsu-nishimikawa-v1';
+  const PROTOCOL=2,NAMESPACE='nakatetsu-nishimikawa-v11';
   const names=['青チーム','赤チーム'];
   const cleanCode=v=>String(v).normalize('NFKC').replace(/\D/g,'').slice(0,6);
   let session=null;

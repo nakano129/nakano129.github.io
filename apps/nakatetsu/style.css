@@ -11,3 +11,14 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 @media(min-width:731px){.side{max-height:calc(clamp(365px,65vh,760px) + 30px);overflow:auto;overscroll-behavior:contain}}
 
 .compass{position:absolute;top:.38rem;left:.38rem;display:grid;place-items:center;min-width:2rem;padding:.12rem .25rem;border:1px solid #31584c;border-radius:4px;background:#fffde9e9;color:#203e35;font-size:.72rem;font-weight:900;line-height:1.08;pointer-events:none}.compass span{font-size:.95rem}.station-index-group{padding:.36rem;border:1px solid #abc1a9;border-radius:5px}.station-index-group h4{margin:.1rem 0 .2rem}.station-index-list{display:flex;gap:.3rem .5rem;flex-wrap:wrap;margin:0;padding:0;list-style:none}.station-index-list li{display:inline-flex;align-items:center}.station-index-list button{font-size:.78rem;min-height:42px}#station-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.4rem}
+/* Movement display; a passive overlay that never covers the controls. */
+.money-option{display:flex;align-items:center;gap:.38rem}.money-option button{white-space:nowrap;font-size:.8rem}.money.single{font-weight:800}
+.travel-hud{position:absolute;top:.38rem;left:.38rem;display:flex;align-items:center;gap:.5rem;min-width:7.1rem;max-width:50%;border:2px solid #31584c;border-radius:8px;background:#fffde9f5;color:#203e35;padding:.28rem .4rem;box-shadow:0 2px 0 #203e3522;pointer-events:none}
+.die-face{width:2.06rem;height:2.06rem;display:grid;place-items:center;flex:none;color:#fff9de;background:#1a594a;clip-path:polygon(50% 0,96% 35%,79% 93%,21% 93%,4% 35%);font-variant-numeric:tabular-nums;font-size:1.12rem;font-weight:900;padding-top:.04em}
+.hud-label{font-size:.69rem;font-weight:750;white-space:nowrap}
+#travel-count{display:block;font-variant-numeric:tabular-nums;font-size:1.13rem;line-height:1.12;white-space:nowrap}
+.compass{top:auto;bottom:.35rem}
+.die-face.rolling{animation:naka-die-tumble var(--roll-time,550ms) ease-out both}
+@keyframes naka-die-tumble{0%{transform:rotate(-25deg) scale(.72)}28%{transform:rotate(145deg) scale(.94)}76%{transform:rotate(365deg) scale(1.13)}100%{transform:rotate(360deg) scale(1)}}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.die-face.rolling{animation:none}}

@@ -5,7 +5,7 @@
   else scope.NakatetsuEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VERSION=1, MONTHS=12, INITIAL=100_000_000, UNIT=1_000_000;
+const VERSION=2, MONTHS=12, INITIAL=30_000_000, UNIT=300_000, MAX=99_990_000, YEN_MAN=10_000;
 const CARDS=Object.freeze({
   boost2:Object.freeze({id:'boost2',name:'2マスプラス',delta:2}),
   boost3:Object.freeze({id:'boost3',name:'3マスプラス',delta:3}),
@@ -18,10 +18,10 @@ const nextRng=x=>{x|=0;x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)||0x9e3779b9;};
 const nonce=(x,y)=>nextRng((x^Math.imul(y+1,0x9e3779b1))>>>0);
 const month=r=>((r+3)%12)+1;
 const nf=new Intl.NumberFormat('ja-JP');
-const formatYen=v=>nf.format(v)+'円';
+const formatYen=v=>String(v/YEN_MAN)+'万円';
 function metricScore(v,scheme='balanced'){
   const asset=(v.wealth-INITIAL)/UNIT, earn=v.annualIncome/UNIT;
-  if(scheme==='asset')return Math.round(v.wealth/100_000);
+  if(scheme==='asset')return Math.round(v.wealth/(UNIT/10));
   const gain=Math.min(asset,35)+Math.max(0,Math.min(asset-35,35))*.45+Math.max(0,asset-70)*.23;
   const reach=Math.min(v.maxDistance,28)+Math.max(0,v.maxDistance-28)*.48;
   if(scheme==='medals')return Math.round(100*(.50*gain+.46*earn+2.2*reach+5.2*v.townCount+1.4*v.stationCount));
@@ -52,7 +52,8 @@ function createEngine(map,input={},options={}){
     if(!dict[node]||dict[node].type!=='property'||!Array.isArray(list))throw new Error('Unknown property station: '+node);
     for(const p of list){
       if(!p||typeof p.id!=='string'||!p.id||has(props,p.id)||!safeInt(p.price)||p.price<0||!Number.isFinite(p.rate)||p.rate<0||p.rate>100)throw new Error('Invalid property: '+node);
-      const record=Object.freeze({...p,node,income:Math.round(p.price*p.rate/100)});
+      const price=Math.round(p.price*0.3/YEN_MAN)*YEN_MAN;
+      const record=Object.freeze({...p,node,price,income:Math.round(price*p.rate/100/YEN_MAN)*YEN_MAN});
       props[p.id]=record;locations[node].push(record);
     }
   }
@@ -169,7 +170,7 @@ function createEngine(map,input={},options={}){
       !Array.isArray(s.players)||s.players.length!==2)return false;
     const unique=new Set();
     return s.players.every(p=>p&&has(dict,p.node)&&(p.prev===null||adjacent[p.node].includes(p.prev))&&
-      typeof p.name==='string'&&p.name.length<=16&&safeInt(p.cash)&&p.cash>=0&&safeInt(p.annualIncome)&&safeInt(p.moved)&&p.moved>=0&&
+      typeof p.name==='string'&&p.name.length<=16&&safeInt(p.cash)&&p.cash>=0&&p.cash<=MAX&&p.cash%YEN_MAN===0&&safeInt(p.annualIncome)&&p.annualIncome%YEN_MAN===0&&safeInt(p.moved)&&p.moved>=0&&
       safeInt(p.maxDistance)&&p.maxDistance>=distance[p.node]&&p.maxDistance<=nodes.length&&
       Array.isArray(p.assets)&&p.assets.every(id=>has(props,id)&&!unique.has(id)&&unique.add(id))&&
       p.annualIncome===p.assets.reduce((x,id)=>x+props[id].income,0)&&
@@ -242,7 +243,7 @@ function createEngine(map,input={},options={}){
     });
     return value===-Infinity&&cap<Infinity?cpu(s,kind):best;
   }
-  return Object.freeze({create,apply,legal,view,cpu,valid,score,strategies:STRATEGIES,cards:CARDS,distance,nodes:Object.freeze(nodes),byNode:locations,properties:props,neighbors:adjacent,start,months:MONTHS,initial:INITIAL});
+  return Object.freeze({create,apply,legal,view,cpu,valid,score,strategies:STRATEGIES,cards:CARDS,distance,nodes:Object.freeze(nodes),byNode:locations,properties:props,neighbors:adjacent,start,months:MONTHS,initial:INITIAL,maximum:MAX,formatYen});
 }
 return Object.freeze({createEngine,metricScore,strategies:STRATEGIES,cards:CARDS,version:VERSION});
 });

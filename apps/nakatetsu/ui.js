@@ -31,19 +31,9 @@
   const bounds=(ns)=>[Math.min(...ns.map(n=>n.x)),Math.min(...ns.map(n=>n.y)),Math.max(...ns.map(n=>n.x)),Math.max(...ns.map(n=>n.y))];
   const [minX,minY,maxX,maxY]=bounds(map.nodes), spanX=maxX-minX,spanY=maxY-minY;
   let state=null, net=null, timer=0, zoom='follow', inspected=null, waiting=false, networkText='', resultSerial=-1;
-  let moneyMode='both';try{const mode=localStorage.getItem('nakatetsu.money');if(['both','digits','kanji'].includes(mode))moneyMode=mode;}catch{}
-  $('money-mode').value=moneyMode;
-  function kanjiAmount(y){
-    if(!y)return '0円';
-    const pieces=[],oku=Math.floor(y/1e8),man=Math.floor(y%1e8/1e4),rest=y%1e4;
-    if(oku)pieces.push(oku+'億');if(man)pieces.push(man+'万');if(rest)pieces.push(rest);return pieces.join('')+'円';
-  }
-  function amount(y){
-    const m=html('span',null,'money'+(moneyMode==='both'?'':' single'));
-    if(moneyMode!=='digits')m.append(html('span',kanjiAmount(y),'caption'));
-    if(moneyMode!=='kanji')m.append(html('span',String(y)+'円','figures'));
-    return m;
-  }
+  const fx=window.NakatetsuEffects;
+  let trainOrigin=null;
+  function amount(y){return html('span',engine.formatYen(y),'money single');}
   function named(n){return ruby(n.name,n.kana||n.reading||n.name);}
   function mapName(n,cl='maptext',size=14,yshift=-13){
     const t=svg('text',{x:n.x,y:n.y+yshift,class:cl,'font-size':size,'aria-hidden':'true'});
@@ -132,12 +122,18 @@
       click.addEventListener('click',()=>tileTap(id));g.append(click);
     }
     state.players.forEach((player,i)=>{
-      const n=nodes[player.node],t=svg('g',{transform:`translate(${n.x+(state.players.every(q=>q.node===player.node)?i*15-7.5:0)} ${n.y+7})`,'aria-hidden':'true','pointer-events':'none'});
-      const fill=i?'#a6401d':'#155d84';
-      t.append(svg('rect',{x:-10,y:0,width:20,height:16,rx:2,fill,stroke:'#fff7df','stroke-width':1.5}));
-      t.append(svg('rect',{x:-8,y:14,width:4,height:4,fill:'#24383a'}),svg('rect',{x:4,y:14,width:4,height:4,fill:'#24383a'}));
-      const n0=svg('text',{x:0,y:12,class:'train-id'});n0.textContent=i+1;t.append(n0);g.append(t);
+      const n=nodes[player.node],shared=state.players.every(q=>q.node===player.node);
+      const x=n.x+(shared?i*29-14.5:0), y=n.y+8;
+      const t=svg('g',{transform:`translate(${x} ${y})`,'aria-hidden':'true','pointer-events':'none'});
+      const shape=svg('g'),fill=i?'#a6401d':'#155d84';
+      const inside=svg('g',{transform:'scale(1.65)'});
+      inside.append(svg('rect',{x:-10,y:0,width:20,height:16,rx:2,fill,stroke:'#fff7df','stroke-width':1.5}));
+      inside.append(svg('rect',{x:-8,y:14,width:4,height:4,fill:'#24383a'}),svg('rect',{x:4,y:14,width:4,height:4,fill:'#24383a'}));
+      const n0=svg('text',{x:0,y:12,class:'train-id'});n0.textContent=i+1;inside.append(n0);
+      shape.append(inside);t.append(shape);g.append(t);
+      const old=trainOrigin?.[i];if(old)fx?.animateTrain(shape,old[0]-x,old[1]-y);
     });
+    trainOrigin=null;
     overlay.replaceChildren(g);
   }
   function flag(text){const div=html('div',text,'quiet');return div;}
@@ -221,13 +217,13 @@
     if(!state||state.phase==='end'||waiting)return;
     if(!net&&state.turn===1){
       const serial=state.serial;
-      timer=setTimeout(()=>{if(state?.serial===serial&&!net){const a=engine.cpu(state,$('cpu-strategy').value);if(a)run(a,true);}},state.phase==='move'?100:480);return;
+      timer=setTimeout(()=>{if(state?.serial===serial&&!net){const a=engine.cpu(state,$('cpu-strategy').value);if(a)run(a,true);}},state.last?.type==='roll'?(fx?.rollDelay()??0)+(fx?.delay(140)??140):state.phase==='move'?(fx?.delay(180)??180):(fx?.delay(480)??480));return;
     }
     if(!net&&isMine()&&state.phase==='move'){
       const legal=engine.legal(state);
       if(legal.length===1&&legal[0].type==='move'){
         const serial=state.serial;
-        timer=setTimeout(()=>{if(state?.serial===serial&&!net)run(legal[0]);},185);
+        timer=setTimeout(()=>{if(state?.serial===serial&&!net)run(legal[0]);},(state.last?.type==='roll'?(fx?.rollDelay()??0):0)+(fx?.delay(225)??225));
       }
     }
   }
@@ -243,12 +239,16 @@
   function setState(next){
     if(!next||typeof next!=='object')return false;
     if(next.phase==='end'&&state?.phase!=='end')requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}));
+    if(state&&next.serial>state.serial&&['move','arrive'].includes(next.last?.type)){
+      trainOrigin=state.players.map((p,i)=>{const n=nodes[p.node];return [n.x+(state.players.every(q=>q.node===p.node)?i*29-14.5:0),n.y+8];});
+    }
+    fx?.update(state,next);
     waiting=false;state=next;inspected=null;
     $('setup').hidden=true;$('game').hidden=false;
     render();queue();return true;
   }
   function showSetup(){
-    clearTimeout(timer);state=null;net=null;waiting=false;networkText='';inspected=null;resultSerial=-1;
+    clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;resultSerial=-1;
     $('setup').hidden=false;$('game').hidden=true;$('result').hidden=true;$('online-game-status').textContent='';$('cpu-start').focus();
   }
   function showMode(){
@@ -262,7 +262,7 @@
   $('exit').addEventListener('click',()=>{if(state?.phase!=='end'&&!confirm('いまの試合を終わって、最初の画面にもどりますか？'))return;if(net?.leave)net.leave();else showSetup();});
   $('zoom-all').addEventListener('click',()=>{zoom='all';if(state)drawMap(engine.legal(state));});
   $('zoom-player').addEventListener('click',()=>{zoom='follow';if(state)drawMap(engine.legal(state));});
-  $('money-mode').addEventListener('change',()=>{moneyMode=$('money-mode').value;try{localStorage.setItem('nakatetsu.money',moneyMode);}catch{}resultSerial=-1;render();});
+  document.addEventListener('nakatetsu-speed',queue);
   for(const k of Object.keys(engine.strategies||{})){const opt=Array.from($('cpu-strategy').options).find(n=>n.value===k);if(opt)opt.textContent=engine.strategies[k]||agents[k];}
   const sources=Array.isArray(map.sources)?map.sources:[];
   if(sources.length){$('map-sources').append(html('strong','路線図の主な資料：'));for(const s of sources){if(s?.url&&/^https:\/\//.test(s.url)){const a=html('a',s.label||s.title||s.name||'公式資料');a.href=s.url;a.rel='noopener noreferrer';a.target='_blank';$('map-sources').append(a);}}}
