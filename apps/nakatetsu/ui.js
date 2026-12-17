@@ -271,6 +271,36 @@
       wrap.append(item);
     }where.append(wrap);
   }
+  const rollDialog=$('roll-dialog'), rollStop=$('roll-stop'), rollFace=$('roll-center-face');
+  const rollSeq=[4,11,2,9,6,12,8,3,10,5,7,1];
+  const rollReduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let pendingRoll=null,rollFrame=0;
+  function closeRoll(){
+    pendingRoll=null;cancelAnimationFrame(rollFrame);rollFrame=0;
+    if(rollDialog.open)rollDialog.close();
+  }
+  function startRoll(){
+    if(!isMine()||waiting||state.phase!=='roll'||pendingRoll!==null)return;
+    pendingRoll=state.serial;
+    const start=performance.now();rollFace.textContent=rollReduced.matches?'✦':String(rollSeq[0]);
+    rollDialog.showModal();rollStop.focus({preventScroll:true});fx?.beginRoll();
+    function spin(now){
+      if(pendingRoll===null)return;
+      rollFace.textContent=rollReduced.matches?'✦':String(rollSeq[Math.floor((now-start)/73)%rollSeq.length]);
+      rollFrame=requestAnimationFrame(spin);
+    }
+    rollFrame=requestAnimationFrame(spin);
+  }
+  rollDialog.addEventListener('cancel',e=>e.preventDefault());
+  rollStop.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();});
+  rollStop.addEventListener('click',()=>{
+    const serial=pendingRoll;
+    closeRoll();
+    if(serial===null||!isMine()||waiting||state.phase!=='roll'||state.serial!==serial)return;
+    const pressed=run({type:'roll'});
+    if(!pressed)$('actions').querySelector('button')?.focus({preventScroll:true});
+    else $('map-dpad').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  });
   const catalog=$('catalog');
   function drawCatalog(){
     if(!catalog.open||!state)return;
@@ -359,7 +389,7 @@
     $('log').replaceChildren(...state.log.slice(0,8).map(e=>withPlaces(html('li'),typeof e==='string'?e:e.text)));
     if(state.phase==='end'){endPanel();return;}$('result').hidden=true;
     if(!isMine())stage.append(flag(net?'相手の操作を待っています。':'コンピュータが進んでいます。'));
-    if(state.phase==='roll'&&can)stage.append(button('12面サイコロをふる',()=>run({type:'roll'}),'primary full'));
+    if(state.phase==='roll'&&can)stage.append(button('12面サイコロをふる',startRoll,'primary full'));
     if(state.phase==='move'&&trip){
       const text=html('p',null,'trip-state');text.append(named(nodes[trip.destination]),document.createTextNode('へ移動中…'));stage.append(text);
     }
@@ -492,6 +522,7 @@
   }
   function setState(next){
     if(!next||typeof next!=='object')return false;
+    if(pendingRoll!==null&&(next.serial!==pendingRoll||next.phase!=='roll'))closeRoll();
     if(next.phase==='end'&&state?.phase!=='end')requestAnimationFrame(()=>$('result').scrollIntoView({block:'nearest'}));
     if(state&&next.serial>state.serial&&['move','arrive'].includes(next.last?.type)){
       mascotOrigin=state.players.map((p,i)=>p.node!==next.players[i].node?mascotPosition(p,i):null);
@@ -519,6 +550,7 @@
     render();queue();return true;
   }
   function showSetup(){
+    closeRoll();
     if(catalog.open)catalog.close();
     camera=null;previewFrame=null;arrivalFrame=null;clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
     $('setup').hidden=false;$('game').hidden=true;$('result').hidden=true;$('online-game-status').textContent='';$('cpu-start').focus();
@@ -550,10 +582,11 @@
   baseMap();
   window.NakatetsuUI=Object.freeze({
     engine,
-    enterOnline({seat,sendAction,leave}){clearTimeout(timer);camera=null;previewFrame=null;arrivalFrame=null;net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
+    enterOnline({seat,sendAction,leave}){closeRoll();clearTimeout(timer);camera=null;previewFrame=null;arrivalFrame=null;net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
     setState,getState:()=>state,showSetup,
     setStatus(s){
       networkText=String(s||'');$('online-game-status').textContent=networkText;
+      if(pendingRoll!==null&&/通信が切れ|部屋を出ました/.test(networkText))closeRoll();
       if(trip&&/通信が切れ|部屋を出ました/.test(networkText)){trip=null;reachMode=false;clearTimeout(timer);if(state)render();}
     }
   });

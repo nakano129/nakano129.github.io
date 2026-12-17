@@ -5,7 +5,7 @@
   const select=el('view-speed'), sound=el('fx-sound'), face=el('die-face');
   const valid=new Set(['0.25','0.5','0.75','1','1.5']);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let speed='1',audible=true,ctx=null,frame=0,shown=null;
+  let speed='1',audible=true,ctx=null,shown=null;
   const sources=new Set();
   try{
     const saved=localStorage.getItem('nakatetsu.speed');if(valid.has(saved))speed=saved;
@@ -49,10 +49,9 @@
     stopSounds();
     const at=ctx.currentTime,sec=ms/1000;
     for(let i=0;i<5;i++)tone(at+sec*(i/6),[230,275,245,315,267][i],.045,.052,'square');
-    tone(at+sec,620,.106,.075);tone(at+sec+.047,820,.142,.065);
+
   }
   function clearFace(keep){
-    cancelAnimationFrame(frame);frame=0;face.classList.remove('rolling');face.style.removeProperty('--roll-time');
     face.textContent=keep&&shown!==null?String(shown):'–';
   }
   select.addEventListener('change',()=>{
@@ -61,7 +60,6 @@
     clearFace(true);stopSounds();
     document.dispatchEvent(new Event('nakatetsu-speed'));
   });
-  const duration=()=>reduced.matches?0:Math.min(2300,550/Number(speed));
   function update(prev,next){
     const die=Number.isInteger(next.die)?next.die:null;
     el('travel-count').textContent=die===null?'– / –':String(next.step)+' / '+String(next.step+next.remaining);
@@ -75,18 +73,10 @@
     shown=die;clearFace(true);
     el('die-summary').textContent='サイコロの目は、'+die+'です。';
     if(!news)return;
-    const ms=duration();playRoll(ms);
-    if(ms===0)return;
-    const seq=[4,11,2,9,6,12,8,3,10,5,7,1],start=performance.now();
-    face.style.setProperty('--roll-time',ms+'ms');face.classList.add('rolling');
-    face.textContent=String(seq[0]);
-    function spin(now){
-      const fraction=(now-start)/ms;
-      if(fraction>=1){clearFace(true);return;}
-      face.textContent=String(seq[Math.min(seq.length-1,Math.floor(fraction*seq.length))]);
-      frame=requestAnimationFrame(spin);
+    if(audible&&ctx?.state==='running'){
+      stopSounds();const at=ctx.currentTime;
+      tone(at,620,.106,.075);tone(at+.047,820,.142,.065);
     }
-    frame=requestAnimationFrame(spin);
   }
   window.NakatetsuEffects=Object.freeze({
     update,
@@ -101,7 +91,8 @@
       feet[1].animate(k([[0,0],[2,-.5],[-1,0],[-2,-3],[0,0]]),{duration});
     },
     delay(ms){return Math.max(65,ms/Number(speed));},
-    rollDelay(){return duration();},
+    rollDelay(){return 0;},
+    beginRoll(){playRoll(300);},
     reset(){shown=null;clearFace(false);stopSounds();el('travel-count').textContent='– / –';el('die-summary').textContent='';}
   });
 })();
