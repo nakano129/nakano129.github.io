@@ -69,3 +69,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,
 }
 #game.duel .field-top{flex-wrap:wrap;gap:3px 8px}
 #compact-score{font-weight:850;white-space:nowrap;color:var(--deep)}
+
+.online-room label{display:inline-grid;margin:4px;gap:4px}.online-room .buttons{align-items:end;gap:8px}
+.online-room #room-code-input{width:8em;min-height:44px;border:2px solid #151b1c;background:#fff;color:#121212;-webkit-text-fill-color:#121212;caret-color:#121212;border-radius:7px;font-size:18px;letter-spacing:.12em;padding:6px;opacity:1;position:static}
+.online-room #room-code-input:focus-visible{outline:3px solid #2863ad;outline-offset:2px}
+.online-room #room-code{font-size:1.2em;font-weight:bold;letter-spacing:.1em}
+.room-live{padding:.5rem .8rem}.room-live button{min-height:44px}
+#game.online #role{background:#244d70;color:white;padding:.25em .55em;border-radius:.4em}
+#game.online.is-fielding #role{background:#305c45}
