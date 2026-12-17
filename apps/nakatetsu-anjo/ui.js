@@ -16,6 +16,33 @@
   const nodes=Object.fromEntries(map.nodes.map(n=>[n.id,n])), edgeModes=new Map(), marks=new Map();
   const key=(a,b)=>[a,b].sort().join('|');
   const coord=n=>[+n.x,+n.y];
+  const dirs={
+    up:{symbol:'↑',label:'上',key:'ArrowUp'},right:{symbol:'→',label:'右',key:'ArrowRight'},
+    down:{symbol:'↓',label:'下',key:'ArrowDown'},left:{symbol:'←',label:'左',key:'ArrowLeft'}
+  };
+  const links=new Map(map.nodes.map(n=>[n.id,[]]));
+  for(const {a,b} of map.edges){links.get(a).push(b);links.get(b).push(a);}
+  function direction(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y;
+    return Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+  }
+  function nextStation(from,to){
+    let prev=from,here=to;
+    const seen=new Set([from]);
+    while(!seen.has(here)){
+      seen.add(here);
+      if(nodes[here].type==='property')return nodes[here];
+      const next=links.get(here).filter(x=>x!==prev);
+      if(next.length!==1)break;
+      prev=here;here=next[0];
+    }
+    return nodes[to];
+  }
+  function moveOptions(from,legal){
+    const groups={up:[],right:[],down:[],left:[]};
+    for(const a of legal)if(a.type==='move')groups[direction(from,nodes[a.to])].push(a);
+    return groups;
+  }
   const readings=new Map(Object.entries(townKana));
   for(const [word,kana] of Object.values(regions))readings.set(word,kana);
   for(const n of map.nodes)if(n.type==='property'&&n.kana&&n.name!==n.kana)readings.set(n.name,n.kana);
@@ -35,7 +62,35 @@
   const [minX,minY,maxX,maxY]=bounds(map.nodes), spanX=maxX-minX,spanY=maxY-minY;
   let state=null, net=null, timer=0, zoom='follow', inspected=null, waiting=false, networkText='', resultSerial=-1;
   const fx=window.NakatetsuEffects;
-  let trainOrigin=null;
+  let trainOrigin=null, chosenDirection=null, reachMode=false, trip=null;
+  let reachCache=null,catalogMode="all",catalogStation=null;
+  // Retain one deterministic legal route for each exact-step destination.
+  function destinations(){
+    if(!state||state.phase!=='move'||!isMine()||waiting)return new Map();
+    if(reachCache?.state===state)return reachCache.values;
+    const active=state.players[state.turn], result=new Map(), seen=new Set();
+    function walk(at,prev,left,path){
+      if(!left){if(!result.has(at))result.set(at,path);return;}
+      const token=at+'|'+prev+'|'+left;
+      if(seen.has(token))return;seen.add(token);
+      const ar=links.get(at), allowReturn=!path.length&&state.step===0;
+      for(const to of ar)if(allowReturn||ar.length<=1||to!==prev)walk(to,at,left-1,[...path,to]);
+    }
+    walk(active.node,active.prev,state.remaining,[]);
+    reachCache={state,values:result};
+    return result;
+  }
+  function toggleReach(){
+    if(!state||state.phase!=='move'||!isMine()||waiting||trip)return;
+    chosenDirection=null;reachMode=!reachMode;render();queue();
+  }
+  function beginTrip(id){
+    if(trip||!reachMode)return;
+    const route=destinations().get(id);if(!route?.length)return;
+    trip={destination:id,path:route.slice(),pending:null};
+    reachMode=false;chosenDirection=null;zoom='follow';
+    render();queue();
+  }
   function amount(y){return html('span',engine.formatYen(y),'money single');}
   function named(n){return ruby(n.name,n.kana||n.reading||n.name);}
   function mapName(n,cl='maptext',size=14,yshift=-13){
@@ -88,7 +143,8 @@
     mapEl.append(bg,lines,stops,overlay);
   }
   function tileTap(id){
-    if(!state)return;
+    if(!state||trip)return;
+    if(reachMode){beginTrip(id);return;}
     const legal=engine.legal(state), act=legal.find(a=>a.type==='move'&&a.to===id);
     if(isMine()&&act){run(act);return;}
     inspected=id;render();
@@ -99,18 +155,21 @@
     let w,h,cx,cy;
     if(zoom==='all'||!p){
       w=spanX+135;h=spanY+110;cx=(minX+maxX)/2;cy=(minY+maxY)/2;
+    }else if(reachMode){
+      const [l,t,r,b]=bounds([p,...Array.from(destinations().keys(),id=>nodes[id])]);
+      w=Math.max(470,r-l+150);h=Math.max(350,b-t+135);cx=(l+r)/2;cy=(t+b)/2;
     }else{
       w=Math.min(spanX+120,Math.max(470,spanX*.51));h=Math.min(spanY+90,Math.max(350,spanY*.52));cx=p.x;cy=p.y;
     }
     const center=(v,low,high,extent)=>Math.max(low-45+extent/2,Math.min(high+45-extent/2,v));
-    if(zoom!=='all'){cx=center(cx,minX,maxX,w);cy=center(cy,minY,maxY,h);}
+    if(zoom!=='all'&&!reachMode){cx=center(cx,minX,maxX,w);cy=center(cy,minY,maxY,h);}
     mapEl.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);
     $('zoom-all').setAttribute('aria-pressed',String(zoom==='all'));$('zoom-player').setAttribute('aria-pressed',String(zoom==='follow'));
     return [cx-w/2,cy-h/2,cx+w/2,cy+h/2];
   }
   function drawMap(legal){
     const win=setCamera(), p=nodes[state.players[state.turn].node], g=svg('g');
-    const can=new Set(isMine()&&!waiting?legal.filter(a=>a.type==='move').map(a=>a.to):[]);
+    const can=new Set(isMine()&&!waiting&&!reachMode&&!trip?legal.filter(a=>a.type==='move').map(a=>a.to):[]);
     const important=[p.id,...can];if(inspected)important.push(inspected);
     for(const id of ['sakuramachi','anjo','mikawaanjo','shinanjo','shinden','sakurai','denpark','minamianjo']){
       const n=nodes[id];if(n&&n.x>win[0]+22&&n.x<win[2]-32&&n.y>win[1]+30&&n.y<win[3]-18&&!important.includes(id))important.push(id);
@@ -119,11 +178,30 @@
     const candidates=map.nodes.filter(n=>n.type==='property'&&n.x>win[0]+14&&n.x<win[2]-14&&n.y>win[1]+26&&n.y<win[3]-12).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
     for(const id of important){const n=nodes[id];if(n&&!selection.includes(n))selection.push(n);}
     for(const n of candidates){if(selection.length>=(zoom==='follow'?13:22))break;if(selection.every(m=>Math.abs(n.x-m.x)>92||Math.abs(n.y-m.y)>34))selection.push(n);}
-    for(const n of selection)g.append(mapName(n));
+    // Generic card/plus labels overlap the route markers at dense junctions.
+    for(const n of selection)if(n.type==='property')g.append(mapName(n));
+    const routes=moveOptions(p,legal);
+    for(const [dir,acts] of Object.entries(routes)){
+      for(const [idx,a] of acts.entries()){
+        const n=nodes[a.to];if(!can.has(n.id))continue;
+        const dx=n.x-p.x,dy=n.y-p.y,dist=Math.hypot(dx,dy);
+        if(!dist)continue;
+        const group=svg('g',{'class':'move-route'+(chosenDirection&&chosenDirection!==dir?' subdued':''),'data-route':a.to,'data-direction':dir,'aria-hidden':'true'});
+        const l={x1:p.x,y1:p.y,x2:n.x,y2:n.y};
+        group.append(svg('line',{...l,class:'move-outline'}),svg('line',{...l,class:'move-ray'}));
+        const angle=Math.atan2(dy,dx)*180/Math.PI;
+        const af=Math.min(.75,35/dist),ax=p.x+af*dx,ay=p.y+af*dy;
+        group.append(svg('path',{d:'M -8 -8 L 2 0 L -8 8 M 0 -8 L 10 0 L 0 8',class:'move-arrow',transform:`translate(${ax} ${ay}) rotate(${angle})`}));
+        group.append(svg('circle',{cx:n.x,cy:n.y,r:acts.length>1?10:8,class:'move-dot'}));
+        if(acts.length>1){
+          const t=svg('text',{x:n.x,y:n.y+4,class:'move-number'});t.textContent=idx+1;group.append(t);
+        }
+        g.append(group);
+      }
+    }
     for(const id of can){
-      const n=nodes[id];g.append(svg('circle',{cx:n.x,cy:n.y,r:9,class:'halo'}));
-      const click=svg('circle',{cx:n.x,cy:n.y,r:17,fill:'transparent',class:'clickmark','aria-hidden':'true'});
-      click.addEventListener('click',()=>tileTap(id));g.append(click);
+      const n=nodes[id],hit=svg('circle',{cx:n.x,cy:n.y,r:16,fill:'transparent',class:'clickmark','aria-hidden':'true'});
+      hit.addEventListener('click',()=>tileTap(id));g.append(hit);
     }
     state.players.forEach((player,i)=>{
       const n=nodes[player.node],shared=state.players.every(q=>q.node===player.node);
@@ -137,21 +215,30 @@
       shape.append(inside);t.append(shape);g.append(t);
       const old=trainOrigin?.[i];if(old)fx?.animateTrain(shape,old[0]-x,old[1]-y);
     });
+    if(reachMode){
+      for(const [id] of destinations()){
+        const n=nodes[id],target=svg('g',{class:'reach-target','data-destination':id,transform:`translate(${n.x} ${n.y})`});
+        const tip=svg('title');tip.textContent=n.name+'へ進む';target.append(tip);
+        target.append(svg('circle',{r:20,class:'reach-hit'}),svg('circle',{r:10,class:'reach-ring'}),svg('circle',{r:4,class:'reach-core'}));
+        target.addEventListener('click',()=>beginTrip(id));g.append(target);
+      }
+    }
     trainOrigin=null;
     overlay.replaceChildren(g);
   }
   function flag(text){const div=html('div',text,'quiet');return div;}
-  function propertyCards(node,legal,where,readonly=false){
+  function propertyCards(node,legal,where,readonly=false,showFacts=true){
     const list=engine.byNode[node.id]||[], wrap=html('div',null,'property-list'), own=engine.view(state).owned;
     if(!list.length)return;
     const buy=new Set(legal.filter(x=>x.type==='buy').map(x=>x.id));
     for(const p of list){
       const item=html('article',null,'property'), name=html('strong');name.append(ruby(p.name,p.kana||p.reading));item.append(name);
       const row=html('div',null,'value-row');row.append(amount(p.price),html('span','収益率 '+p.rate+'%'));item.append(row);
-      if(p.fact||p.description)item.append(withFact(html('p'),p.fact||p.description));
+      if(showFacts&&(p.fact||p.description))item.append(withFact(html('p'),p.fact||p.description));
       const u=p.url||p.sourceUrl||p.sourceURL||(typeof p.source==='string'?p.source:p.source?.url);
-      if(typeof u==='string'&&/^https:\/\//i.test(u)){const a=html('a','地域の資料 ↗');a.href=u;a.target='_blank';a.rel='noopener noreferrer';if(p.sourceTitle)a.title=p.sourceTitle;item.append(a);}
-      if(Object.prototype.hasOwnProperty.call(own,p.id))item.append(flag(own[p.id]===state.turn?'取得ずみ':'相手が取得しました'));
+      if(showFacts&&typeof u==='string'&&/^https:\/\//i.test(u)){const a=html('a','地域の資料 ↗');a.href=u;a.target='_blank';a.rel='noopener noreferrer';if(p.sourceTitle)a.title=p.sourceTitle;item.append(a);}
+      if(Object.prototype.hasOwnProperty.call(own,p.id))item.append(flag(own[p.id]===(net?.seat??0)?'あなたが取得ずみ':'相手が取得ずみ'));
+      else if(readonly)item.append(flag(state.players[net?.seat??0].cash>=p.price?'まだ買えます':'未取得・持ち金が足りません'));
       else if(!readonly) {
         const b=button(p.cultural||p.kind==='culture'||p.kind==='public'?'支援する':'買う',()=>run({type:'buy',id:p.id}),'full');
         b.disabled=!isMine()||!buy.has(p.id)||waiting;
@@ -161,6 +248,53 @@
       wrap.append(item);
     }where.append(wrap);
   }
+  const catalog=$('catalog');
+  function drawCatalog(){
+    if(!catalog.open||!state)return;
+    const reach=trip?new Map():destinations();
+    const all=map.nodes.filter(n=>n.type==='property'), reachable=all.filter(n=>reach.has(n.id)), able=state.phase==='move'&&isMine()&&!waiting&&!trip;
+    const choices=catalogMode==='reachable'?reachable:all;
+    const select=$('catalog-station'), body=$('catalog-body');
+    $('catalog-reachable').disabled=!able;
+    $('catalog-reachable').textContent='行ける物件駅'+(able?'（'+reachable.length+'）':'');
+    $('catalog-reachable').setAttribute('aria-pressed',String(catalogMode==='reachable'));
+    $('catalog-all').setAttribute('aria-pressed',String(catalogMode==='all'));
+    if(!choices.some(n=>n.id===catalogStation))catalogStation=choices.find(n=>n.id===state.players[net?.seat??0].node)?.id??choices[0]?.id??null;
+    select.disabled=!choices.length;
+    select.replaceChildren();
+    for(const [key,[label]] of Object.entries(regions)){
+      const list=choices.filter(n=>n.region===key);if(!list.length)continue;
+      const group=html('optgroup');group.label=label;
+      for(const n of list){const o=html('option',n.name);o.value=n.id;group.append(o);}select.append(group);
+    }
+    if(catalogStation)select.value=catalogStation;
+    body.replaceChildren();
+    if(!catalogStation){body.append(html('p',able?'この目で止まれる物件駅はありません。':'自分の番でサイコロを振ると、行ける物件駅を見られます。'));return;}
+    const station=nodes[catalogStation],heading=html('h3');heading.append(named(station));body.append(heading);
+    if(able&&reach.has(station.id)){
+      body.append(button('ここへ進む',()=>{catalog.close();reachMode=true;beginTrip(station.id);},'primary full'));
+    }
+    const info=engine.byNode[station.id]?.[0];
+    if(info?.fact){
+      const note=withFact(html('p',null,'catalog-local'),info.fact);
+      if(/^https:\/\//i.test(info.url||'')){
+        const a=html('a','地域の資料 ↗');a.href=info.url;a.target='_blank';a.rel='noopener noreferrer';note.append(document.createTextNode(' '),a);
+      }
+      body.append(note);
+    }
+    propertyCards(station,[],body,true,false);
+  }
+  $('catalog-open').addEventListener('click',()=>{
+    if(!state||trip)return;
+    catalogMode=(state.phase==='move'&&isMine()&&Array.from(destinations().keys()).some(id=>nodes[id].type==='property'))?'reachable':'all';
+    catalogStation=state.players[net?.seat??0].node;
+    catalog.showModal();drawCatalog();queue();
+  });
+  $('catalog-close').addEventListener('click',()=>catalog.close());
+  $('catalog-all').addEventListener('click',()=>{catalogMode='all';drawCatalog();});
+  $('catalog-reachable').addEventListener('click',()=>{catalogMode='reachable';drawCatalog();});
+  $('catalog-station').addEventListener('change',e=>{catalogStation=e.target.value;drawCatalog();});
+  catalog.addEventListener('close',queue);
   function endPanel(){
     const r=$('result');if(resultSerial===state.serial&&!r.hidden)return;
     resultSerial=state.serial;r.replaceChildren();const v=engine.view(state);
@@ -196,15 +330,75 @@
     }
     const lbl=$('turn-label');lbl.textContent=state.phase==='end'?'1年間の旅が終わりました。':active.name+'の番'+(state.phase==='move'?' ｜ 残り '+state.remaining+' マス':'');
     drawMap(legal);
+    $('catalog-open').disabled=!!trip;
+    if(catalog.open)drawCatalog();
     $('log').replaceChildren(...state.log.slice(0,8).map(e=>withPlaces(html('li'),typeof e==='string'?e:e.text)));
     if(state.phase==='end'){endPanel();return;}$('result').hidden=true;
     if(!isMine())stage.append(flag(net?'相手の操作を待っています。':'コンピュータが進んでいます。'));
     if(state.phase==='roll'&&can)stage.append(button('12面サイコロをふる',()=>run({type:'roll'}),'primary full'));
-    if(state.phase==='move'&&can){
-      const routes=html('div',null,'path-buttons');
-      const move=legal.filter(x=>x.type==='move');
-      for(const a of move){const n=nodes[a.to], b=button(null,()=>run(a),move.length===1?'primary':'');b.append(named(n),html('small',(modes[edgeModes.get(key(current.id,n.id))]||'移動')+' ｜ '+types[n.type]));routes.append(b);}
-      stage.append(routes);
+    if(state.phase==='move'&&trip){
+      const text=html('p',null,'trip-state');text.append(named(nodes[trip.destination]),document.createTextNode('へ移動中…'));stage.append(text);
+    }
+    if(state.phase==='move'&&can&&!trip){
+      const m=button(reachMode?'十字キーにもどる':'行けるマスを見る',toggleReach,'full reach-toggle');
+      m.setAttribute('aria-pressed',String(reachMode));stage.append(m);
+      if(reachMode){
+        const spots=destinations();
+        stage.append(html('p','あと '+state.remaining+' マスで止まれる場所：'+spots.size+' か所。光っているマスをタップ。','reach-help'));
+        const fallback=html('details',null,'reach-list');fallback.append(html('summary','行けるマスを一覧で見る'));
+        const grid=html('div',null,'path-buttons');
+        for(const [id] of spots){
+          const n=nodes[id],b=button(null,()=>beginTrip(id));b.dataset.destination=id;
+          b.append(named(n));
+          if(n.type!=='property'){
+            const dir=dirs[direction(current,n)];b.append(html('small',dir.symbol+' '+dir.label+' ｜ '+id.replace(/^m/,'マス ')));
+          }
+          grid.append(b);
+        }
+        fallback.append(grid);stage.append(fallback);
+      }else{
+      const groups=moveOptions(current,legal);
+      const actionCount=Object.values(groups).flat().length;
+      const ctl=html('section',null,'move-control');
+      ctl.append(html('strong','進める方向'));
+      const tip=html('p',actionCount===1&&!net&&state.step>0&&legal.length===1?'一本道は自動で進みます。':'黄色の矢印をタップ。地図上の矢印の先もタップできます。','move-tip');
+      ctl.append(tip);
+      const pad=html('div',null,'direction-pad');pad.setAttribute('role','group');pad.setAttribute('aria-label','進む方向の十字キー');
+      const core=html('span','進む','direction-core');core.setAttribute('aria-hidden','true');
+      function choose(dir,focus=false){
+        const choices=groups[dir];if(!choices?.length)return false;
+        if(choices.length===1){run(choices[0]);if(focus)restoreDirectionFocus(dir);return true;}
+        chosenDirection=chosenDirection===dir?null:dir;
+        render();
+        if(focus&&chosenDirection)document.querySelector('#branch-choices button')?.focus();
+        else if(focus)restoreDirectionFocus(dir);
+        return true;
+      }
+      for(const [dir,info] of Object.entries(dirs)){
+        const choices=groups[dir],k=button(null,e=>choose(dir,e.detail===0),'direction-key');
+        k.dataset.direction=dir;k.disabled=!choices.length;
+        k.setAttribute('aria-label',info.label+'へ進む'+(choices.length>1?'（'+choices.length+'本）':''));
+        k.append(html('span',info.symbol,'direction-symbol'));
+        if(choices.length>1){
+          k.append(html('span',String(choices.length),'direction-count'));
+          k.setAttribute('aria-expanded',String(chosenDirection===dir));
+        }
+        pad.append(k);
+      }
+      ctl.append(pad);pad.append(core);stage.append(ctl);
+      if(chosenDirection&&groups[chosenDirection]?.length>1){
+        const info=dirs[chosenDirection],list=html('div',null,'path-buttons');list.id='branch-choices';
+        list.setAttribute('role','group');list.setAttribute('aria-label',info.label+'に進む道を選ぶ');
+        ctl.append(html('p',info.symbol+' '+info.label+'に進む道をえらぼう。','branch-title'),list);
+        for(const [j,a] of groups[chosenDirection].entries()){
+          const n=nodes[a.to],goal=nextStation(current.id,n.id),b=button(null,e=>{const f=e.detail===0;run(a);if(f)restoreDirectionFocus();});
+          b.append(html('span',String(j+1),'branch-no'),named(goal));
+          const mode=modes[edgeModes.get(key(current.id,n.id))]||'移動';
+          b.append(html('small',mode+' ｜ 次のマス：'+types[n.type]));
+          list.append(b);
+        }
+      }
+      }
       for(const a of legal.filter(x=>x.type==='card'))stage.append(button('カード：'+engine.cards[a.id].name,()=>run(a),'full next'));
     }
     if(state.phase==='settle'){
@@ -223,14 +417,36 @@
       }
     }
   }
+  function restoreDirectionFocus(dir){
+    const pad=document.querySelector('.direction-pad');
+    (pad?.querySelector(`button[data-direction="${dir}"]:not(:disabled)`)||pad?.querySelector('button:not(:disabled)')||document.querySelector('#actions button:not(:disabled)'))?.focus({preventScroll:true});
+  }
+  $('actions').addEventListener('keydown',e=>{
+    const dir=Object.keys(dirs).find(k=>dirs[k].key===e.key);
+    if(!dir||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!e.target.closest('.move-control'))return;
+    const btn=document.querySelector(`.direction-pad button[data-direction="${dir}"]:not(:disabled)`);
+    if(!btn)return;e.preventDefault();btn.click();
+  });
   function queue(){
     clearTimeout(timer);
     if(!state||state.phase==='end'||waiting)return;
+    if(trip){
+      if(trip.pending||!isMine())return;
+      const serial=state.serial;
+      timer=setTimeout(()=>{
+        if(!trip||state?.serial!==serial||waiting)return;
+        const to=trip.path[0], a=engine.legal(state).find(x=>x.type==='move'&&x.to===to);
+        trip.pending=to;
+        if(!a||!run(a)){trip=null;reachMode=true;render();queue();}
+      },(state.last?.type==='roll'?(fx?.rollDelay()??0):0)+(fx?.delay(235)??235));
+      return;
+    }
+    if(reachMode||(catalog.open&&isMine()))return;
     if(!net&&state.turn===1){
       const serial=state.serial;
       timer=setTimeout(()=>{if(state?.serial===serial&&!net){const a=engine.cpu(state,$('cpu-strategy').value);if(a)run(a,true);}},state.last?.type==='roll'?(fx?.rollDelay()??0)+(fx?.delay(140)??140):state.phase==='move'?(fx?.delay(180)??180):(fx?.delay(480)??480));return;
     }
-    if(!net&&isMine()&&state.phase==='move'){
+    if(!net&&isMine()&&state.phase==='move'&&state.step>0){
       const legal=engine.legal(state);
       if(legal.length===1&&legal[0].type==='move'){
         const serial=state.serial;
@@ -254,12 +470,21 @@
       trainOrigin=state.players.map((p,i)=>{const n=nodes[p.node];return [n.x+(state.players.every(q=>q.node===p.node)?i*29-14.5:0),n.y+8];});
     }
     fx?.update(state,next);
+    if(trip&&state&&next.serial>state.serial){
+      if(trip.pending===next.players[state.turn]?.node&&next.serial===state.serial+1&&next.step===state.step+1){
+        trip.path.shift();trip.pending=null;
+        if(!trip.path.length)trip=null;
+      }else trip=null;
+    }
+    if(next.phase!=='move'||next.turn!==state?.turn){reachMode=false;trip=null;}
+    if(next.serial!==state?.serial||next.turn!==state?.turn||next.phase!==state?.phase)chosenDirection=null;
     waiting=false;state=next;inspected=null;
     $('setup').hidden=true;$('game').hidden=false;
     render();queue();return true;
   }
   function showSetup(){
-    clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;resultSerial=-1;
+    if(catalog.open)catalog.close();
+    clearTimeout(timer);fx?.reset();state=null;net=null;waiting=false;networkText='';inspected=null;chosenDirection=null;reachMode=false;trip=null;reachCache=null;resultSerial=-1;
     $('setup').hidden=false;$('game').hidden=true;$('result').hidden=true;$('online-game-status').textContent='';$('cpu-start').focus();
   }
   function showMode(){
@@ -289,8 +514,11 @@
   baseMap();
   window.NakatetsuUI=Object.freeze({
     engine,
-    enterOnline({seat,sendAction,leave}){clearTimeout(timer);net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;},
+    enterOnline({seat,sendAction,leave}){clearTimeout(timer);net={seat,sendAction,leave};zoom='follow';resultSerial=-1;waiting=false;chosenDirection=null;reachMode=false;trip=null;reachCache=null;},
     setState,getState:()=>state,showSetup,
-    setStatus(s){networkText=String(s||'');$('online-game-status').textContent=networkText;}
+    setStatus(s){
+      networkText=String(s||'');$('online-game-status').textContent=networkText;
+      if(trip&&/通信が切れ|部屋を出ました/.test(networkText)){trip=null;reachMode=false;clearTimeout(timer);if(state)render();}
+    }
   });
 })();
