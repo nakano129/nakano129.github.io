@@ -49,7 +49,7 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 
 .reach-toggle{margin:.3rem 0 .35rem;background:#dcf6e9;color:#103a2f;border-color:#25735e}.reach-toggle[aria-pressed=true]{background:#145d4d;color:white}
 .reach-help,.trip-state{font-size:.9rem;font-weight:750;margin:.38rem 0 .55rem}.reach-list{margin:.35rem 0}.reach-list .path-buttons{max-height:11rem;overflow:auto}
-.reach-target{cursor:pointer}.reach-hit{fill:transparent}.reach-ring{fill:#fff272;stroke:#093c31;stroke-width:3;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px #ffef52);pointer-events:none}.reach-core{fill:#0c6250;pointer-events:none}
+.reach-target{cursor:pointer}.reach-hit{fill:transparent}.reach-type-icon{fill:none;stroke:#213d3c;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 
 .catalog-open{background:#eff8ef;margin:.15rem 0 .28rem;padding:.3rem .65rem;font-size:.88rem}
 #catalog{padding:0;border:2px solid #31534d;border-radius:13px;color:var(--ink);background:var(--panel);width:min(560px,calc(100% - 1.1rem));max-height:calc(100% - 1.1rem);box-shadow:0 12px 44px #132e3950;overscroll-behavior:contain}

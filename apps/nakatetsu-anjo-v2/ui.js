@@ -120,6 +120,11 @@
     return t;
   }
   function polygon(points,fill){return svg('polygon',{points,fill,'shape-rendering':'crispEdges'});}
+  function tileShape(n,large=false){
+    const fill={property:'#ffe08b',plus:'#95cbf1',card:'#bc9fe1'}[n.type]||'#f0eed1';
+    const common={fill,stroke:'#284646','stroke-width':large?1.6:(n.type==='property'?2.5:1.4),class:large?'reach-shape':'mapmark'};
+    return n.type==='property'?svg('rect',{x:-9,y:-9,width:18,height:18,rx:2.5,...common}):n.type==='card'?svg('path',{d:'M 0 -8 L 8 0 L 0 8 L -8 0 Z',...common}):svg('circle',{r:6,...common});
+  }
   function baseMap(){
     const [w,h]=[spanX+160,spanY+160];
     bg.append(svg('rect',{x:minX-80,y:minY-80,width:w,height:h,fill:'#bcd8a8'}));
@@ -151,9 +156,7 @@
     }
     for(const n of map.nodes){
       const g=svg('g',{transform:`translate(${n.x} ${n.y})`});
-      const fill={property:'#ffe08b',plus:'#95cbf1',card:'#bc9fe1'}[n.type]||'#f0eed1';
-      const common={fill,stroke:'#284646','stroke-width':n.type==='property'?2.5:1.4,class:'mapmark'};
-      const glyph=n.type==='property'?svg('rect',{x:-9,y:-9,width:18,height:18,rx:2.5,...common}):n.type==='card'?svg('path',{d:'M 0 -8 L 8 0 L 0 8 L -8 0 Z',...common}):svg('circle',{r:6,...common});
+      const glyph=tileShape(n);
       const title=svg('title');title.textContent=n.name+(n.kana&&n.kana!==n.name?'（'+n.kana+'）':'');g.append(glyph,title);
       if(n.type==='property'){
         const click=svg('circle',{r:21,fill:'transparent',class:'clickmark','data-tile':n.id,'aria-hidden':'true'});
@@ -262,9 +265,13 @@
     });
     if(reachMode){
       for(const [id] of destinations()){
-        const n=nodes[id],target=svg('g',{class:'reach-target','data-destination':id,transform:`translate(${n.x} ${n.y})`});
-        const tip=svg('title');tip.textContent=n.name+'へ進む';target.append(tip);
-        target.append(svg('circle',{r:20,class:'reach-hit'}),svg('circle',{r:10,class:'reach-ring'}),svg('circle',{r:4,class:'reach-core'}));
+        const n=nodes[id],target=svg('g',{class:'reach-target','data-destination':id,'data-tile-type':n.type,transform:`translate(${n.x} ${n.y})`});
+        const tip=svg('title');tip.textContent=n.name+'（'+types[n.type]+'）へ進む';
+        const shape=svg('g',{class:'reach-face',transform:'scale(2.4)'});
+        shape.append(tileShape(n,true));
+        const icon={plus:'M -3 0 H 3 M 0 -3 V 3',card:'M -2.7 -2.3 H 2.7 V 2.3 H -2.7 Z M -1 0 H 1',property:'M -4 4 V -1 L 0 -4 L 4 -1 V 4 M -5 4 H 5 M -1.4 4 V 1 H 1.4 V 4'}[n.type];
+        if(icon)shape.append(svg('path',{d:icon,class:'reach-type-icon'}));
+        target.append(tip,svg('circle',{r:n.type==='property'?22:17,class:'reach-hit'}),shape);
         target.addEventListener('click',()=>beginTrip(id));g.append(target);
       }
     }
@@ -481,12 +488,12 @@
       m.setAttribute('aria-pressed',String(reachMode));stage.append(m);
       if(reachMode){
         const spots=destinations();
-        stage.append(html('p','あと '+state.remaining+' マスで止まれる場所：'+spots.size+' か所。光っているマスをタップ。','reach-help'));
+        stage.append(html('p','あと '+state.remaining+' マスで止まれる場所：'+spots.size+' か所。大きくなったマスをタップ。','reach-help'));
         const fallback=html('details',null,'reach-list');fallback.append(html('summary','行けるマスを一覧で見る'));
         const grid=html('div',null,'path-buttons');
         for(const [id] of spots){
           const n=nodes[id],b=button(null,()=>beginTrip(id));b.dataset.destination=id;
-          b.append(named(n));
+          b.append(named(n),html('small',types[n.type]));
           if(n.type!=='property'){
             const dir=dirs[direction(current,n)];b.append(html('small',dir.symbol+' '+dir.label+' ｜ '+id.replace(/^m/,'マス ')));
           }
