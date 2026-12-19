@@ -9,7 +9,7 @@
   const scenes={travel:'マップ移動',shop:'物件購入',results:'決算'};
   const labels={travel:'移動の曲',shop:'物件購入の曲',results:'決算の曲'};
   for(const [id,label] of Object.entries(labels)) lookup['original-'+id]={label,path:'music-container/assets/audio/bgm/fox-original-'+id+'.mp3'};
-  const defaults={travel:lookup['little-fox']?'little-fox':'original-travel',shop:'original-shop',results:lookup['g3-10']?'g3-10':'original-results'};
+  const defaults={travel:'original-travel',shop:'original-shop',results:'original-results'};
   const known=key=>key==='off'||Object.prototype.hasOwnProperty.call(lookup,key);
   function create({context,bus,enabled,volume,unlock,restore,onChange,get,put}){
     const choices={};const fields=[];const buttons=[];
