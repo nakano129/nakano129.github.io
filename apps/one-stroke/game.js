@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), levels=window.STROKE_LEVELS, byId=new Map(levels.map(l=>[l.id,l])), board=$('board');
 const key='nakano-one-stroke-v1', read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}};
-const old=read(), records={best:old.best||{},program:old.program||{},speed:old.speed||{},bgm:false,se:false};
+const old=read(), records={best:old.best||{},program:old.program||{},speed:old.speed||{},se:false};
 function save(){try{localStorage.setItem(key,JSON.stringify(records))}catch{}}
 const dirs={U:[0,-1,'↑'],D:[0,1,'↓'],L:[-1,0,'←'],R:[1,0,'→']};
 const diff=(kind)=>levels.filter(l=>kind==='easy'?l.id<=30:kind==='normal'?l.id>=31&&l.id<=60:kind==='hard'?l.id>=61:true).map(l=>l.id);
@@ -13,41 +13,42 @@ const xy=(i,n)=>[i%n,Math.floor(i/n)];
 const adjacent=(a,b,n)=>Math.abs(a%n-b%n)+Math.abs(Math.floor(a/n)-Math.floor(b/n))===1;
 function verify(id,p){const l=byId.get(id);return !!l&&Array.isArray(p)&&p.length===remain(l)&&p[0]===l.s&&p[p.length-1]===l.g&&new Set(p).size===p.length&&p.every((x,i)=>Number.isInteger(x)&&x>=0&&x<l.n*l.n&&!l.b.includes(x)&&(!i||adjacent(x,p[i-1],l.n)));}
 let game=null, session=null, prog=[], selected=-1, failure=-1, running=false, runToken=0, pickMode='slow', drag=null, netClose=null, endButtons={};
-let actx=null, melodyTimer=0, music=null;
-function unlock(){if(!records.se&&!records.bgm)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch{}}
-function tone(notes,vol=.035,sound='sine'){if(!actx||actx.state!=='running'||document.hidden)return;let t=actx.currentTime;for(const [f,sec] of notes){const o=actx.createOscillator(),a=actx.createGain();o.type=sound;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+sec);o.connect(a).connect(actx.destination);o.start(t);o.stop(t+sec+.02);t+=sec;}}
-// Same placement effect as triangle-puzzle/play.js: tone(290,0,.065,.045).
+let actx=null;
+function unlock(){if(!records.se)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch{}}
+function tone(notes,vol=.070,sound='sine'){if(!actx||actx.state!=='running'||document.hidden)return;let t=actx.currentTime;for(const [f,sec] of notes){const o=actx.createOscillator(),a=actx.createGain();o.type=sound;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+sec);o.connect(a).connect(actx.destination);o.start(t);o.stop(t+sec+.02);t+=sec;}}
+// Triangle-puzzle placement effect, with twice the original gain.
 function placementSound(){
  if(!actx||actx.state!=='running'||document.hidden)return;
  try {
   const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.type='sine';o.frequency.value=290;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.065);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.090,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.065);
   o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.080);
   o.onended=()=>{o.disconnect();g.disconnect()};
  }catch{}
 }
 function sound(kind){if(!records.se)return;if(kind==='step'){placementSound();return;}const cues={undo:[[300,.08]],invalid:[[145,.1]],clear:[[523,.1],[659,.1],[784,.2]],new:[[659,.09],[784,.09],[1047,.22]],end:[[392,.12],[523,.12],[659,.21]]};if(cues[kind])tone(cues[kind])}
 function audioButtons(){
- $('bgm').textContent='BGM：'+(records.bgm?'オン':'オフ');$('bgm').setAttribute('aria-pressed',records.bgm);
  $('se').lastChild.textContent='：'+(records.se?'オン':'オフ');$('se').setAttribute('aria-pressed',records.se);
 }
-function musicToggle(){
- if(!music){music=new Audio('../../fox-music-preview/assets/music/petzold-minuet.mp3');music.loop=true;music.volume=.17;}
- if(records.bgm&&!document.hidden){music.play().catch(()=>{clearInterval(melodyTimer);let i=0;function note(){const m=[262,330,392,330,294,349,392,0,330,392,440,392,294,349,262,0];const n=m[i++%m.length];if(n)tone([[n,.19]],.018);}note();melodyTimer=setInterval(note,280)})}
- else{music.pause();clearInterval(melodyTimer)}
-}
-$('bgm').onclick=()=>{records.bgm=!records.bgm;unlock();audioButtons();musicToggle()};$('se').onclick=()=>{records.se=!records.se;unlock();audioButtons();if(records.se&&actx)actx.resume().then(()=>sound('step')).catch(()=>{})};
-document.addEventListener('visibilitychange',()=>{if(music)musicToggle()});
+$('se').onclick=()=>{records.se=!records.se;unlock();audioButtons();if(records.se&&actx)actx.resume().then(()=>sound('step')).catch(()=>{})};
 function screen(id){for(const s of ['home','picker','setup','online','game','finish'])$(s).hidden=s!==id;window.scrollTo(0,0)}
 function stop(){runToken++;running=false;drag=null;game=null;session=null}
 function goHome(){stop();if(netClose){netClose();netClose=null}const n=total();$('total').textContent='クリアしたコース：'+n+'／80';$('meter').value=n;$('rate').textContent='達成率：'+Math.round(n/80*100)+'％';screen('home')}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
 $('slow').onclick=()=>picker('slow');$('program').onclick=()=>picker('program');$('speed').onclick=()=>{speedBest();screen('setup')};
-function picker(mode){stop();pickMode=mode;$('picker-title').textContent=mode==='program'?'プログラミング':'じっくりモード';const el=$('groups');el.replaceChildren();
+function picker(mode){stop();pickMode=mode;
+ $('erase-history').hidden=mode!=='slow';$('erase-history').disabled=!Object.keys(records.best).length;$('history-status').textContent='';$('picker-title').textContent=mode==='program'?'プログラミング':'じっくりモード';const el=$('groups');el.replaceChildren();
  const names=['入門','方向をえらぶ','かべに注意','先を考える','行き止まり','広い盤面','始点と終点','上級'];
  for(let block=0;block<8;block++){const sec=document.createElement('section'),h=document.createElement('h3'),grid=document.createElement('div');h.textContent=names[block]+' ／ '+levels[block*10].n+' × '+levels[block*10].n;grid.className='numbers';sec.append(h,grid);
  for(let id=block*10+1;id<=block*10+10;id++){const b=document.createElement('button'),best=(mode==='program'?records.program:records.best)[id];b.textContent=id+(best!=null?' ✓':'');b.classList.toggle('done',best!=null);b.title=best!=null?'ベスト '+fmt(best):'コース '+id;b.onclick=()=>startSingle(mode,id);grid.append(b)}el.append(sec)}screen('picker')}
+$('erase-history').onclick=()=>{
+ if(pickMode!=='slow'||!Object.keys(records.best).length||!confirm('「じっくり」のクリア履歴とベストタイムをすべて消しますか？ スピードの最高記録とプログラミングの記録は残ります。'))return;
+ const previous=records.best;records.best={};
+ try{localStorage.setItem(key,JSON.stringify(records));}
+ catch{records.best=previous;$('history-status').textContent='履歴を消せませんでした。ブラウザーの保存設定を確認してください。';return}
+ picker('slow');$('history-status').textContent='「じっくり」の履歴を消しました。';
+};
 const setupKey=()=> $('seconds').value+':'+$('difficulty').value;
 function speedBest(){const best=records.speed[setupKey()];$('speed-best').textContent=best?'最高記録：'+best.count+'コース':'まだ記録はありません'}
 $('seconds').onchange=$('difficulty').onchange=speedBest;
