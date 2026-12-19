@@ -1,20 +1,20 @@
 (function(){'use strict';
 const PREFIX='nakano-one-stroke-v1-', GRACE=800;
 window.StrokeNet={mount(root,hooks){
- let peer, conn, role, dead=false, match=null, offset=0, best=Infinity, pongs=0, timers=[];
+ let peer, conn, role, dead=false, match=null, offset=0, best=Infinity, pongs=0, timers=[], heart=0, seen=0;
  root.innerHTML='<h2>オンライン対戦</h2><p><label>遊び方 <select id="net-mode"><option value="race">先着クリア</option><option value="time">タイムアタック</option></select></label> <label>制限時間 <select id="net-time"><option>30</option><option selected>60</option><option>120</option></select></label> <label>難しさ <select id="net-diff"><option value="easy">やさしい</option><option value="normal">ふつう</option><option value="hard">むずかしい</option><option value="all">全部</option></select></label></p><p><button id="net-create">部屋を作る</button></p><p><label>部屋番号 <input id="net-code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6けた" style="border:2px solid #142e47;background:white;color:#142e47;width:9ch;font-size:1.2em"></label> <button id="net-join">部屋に入る</button></p><p id="net-status" aria-live="polite"></p><button id="net-start" hidden>対戦を始める</button> <button id="net-back">もどる</button>';
  const $=k=>root.querySelector('#net-'+k), status=s=>{$('status').textContent=s;};
  const later=(f,t)=>timers.push(setTimeout(()=>{if(!dead)f();},t));
  const send=m=>{try{if(conn&&conn.open)conn.send(m);}catch{}};
- function close(){dead=true;timers.forEach(clearTimeout);try{if(conn)conn.close();if(peer)peer.destroy();}catch{}}
+ function close(){dead=true;clearInterval(heart);timers.forEach(clearTimeout);try{if(conn)conn.close();if(peer)peer.destroy();}catch{}}
  function fail(s){if(dead)return;const playing=match&&!match.done;close();if(playing)hooks.end(s);else{status(s);$('start').hidden=true;}}
  function wire(c){
   conn=c;
-  c.on('open',()=>{if(dead)return;status('時刻を合わせています…');if(role==='guest')[0,100,200,300].forEach(t=>later(()=>send({k:'ping',t:Date.now()}),t));});
+  c.on('open',()=>{if(dead)return;seen=Date.now();clearInterval(heart);heart=setInterval(()=>{if(dead||match?.done)return;if(Date.now()-seen>8000){fail('通信が切れました。もう一度、部屋を作るか入り直してください。');return;}send({k:'keep'});},1200);status('時刻を合わせています…');if(role==='guest')[0,100,200,300].forEach(t=>later(()=>send({k:'ping',t:Date.now()}),t));});
   c.on('close',()=>fail('通信が切れました。部屋に入り直してください。'));
   c.on('error',()=>fail('通信できませんでした。もう一度お試しください。'));
   c.on('data',m=>{
-   if(dead||!m||typeof m!=='object')return;
+   if(dead||!m||typeof m!=='object')return;seen=Date.now();if(m.k==='keep')return;
    if(role==='host'){
     if(m.k==='ping'&&Number.isFinite(m.t))send({k:'pong',t:m.t,now:Date.now()});
     if(m.k==='ready'&&!match){$('start').hidden=false;status('つながりました。「対戦を始める」を押してください。');}
