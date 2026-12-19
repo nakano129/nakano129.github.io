@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>発表の組み立てコーチ</title>
+<style>
+:root{color:#182f42;background:#f7f6f0;font:17px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",Meiryo,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+.wrap{max-width:1020px;margin:auto;padding:0 22px}
+header{background:#173c59;color:#fff;padding:22px 0;border-bottom:5px solid #8cd6c6}
+h1{font-size:34px;line-height:1.16;margin:.2em 0 .18em}
+h2{font-size:23px;margin:0 0 .4em;line-height:1.3}
+h3{font-size:19px;margin:0 0 .35em}
+p{margin:.25em 0 .7em}
+.eyebrow{font-size:15px;font-weight:bold;letter-spacing:.09em;color:#bde5dc}
+header p{margin:0;color:#e0f1f4}
+header .ai-note{margin-top:7px;font-size:15px;color:#cde5eb}
+main{padding-top:17px!important}
+.row{display:flex;flex-wrap:wrap;align-items:center;margin:0 -4px}
+.row button{margin:0 4px 8px}
+#memo-actions{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin:17px 0 8px;max-width:470px}
+#memo-actions button{font-size:16px;min-width:0;padding:7px 4px;margin:0;white-space:nowrap}
+.steps{margin:0 0 14px;padding:3px 0 7px;display:flex;flex-wrap:wrap;list-style:none;border-bottom:1px solid #c4d1d9;cursor:default}
+.steps li{margin:0 17px 2px 0;color:#4a6273;font-size:16px}
+.steps [aria-current=step]{color:#145d57;font-weight:800;text-decoration:underline;text-underline-offset:4px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid #6f8798;border-radius:10px;background:#fff;min-height:46px;padding:8px 12px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:focus,input:focus,textarea:focus,select:focus,[tabindex]:focus{outline:3px solid #9f460a;outline-offset:2px}
+button.primary{background:#145d57;color:white;border-color:#145d57}
+button[aria-pressed=true]{background:#173c59;color:white}
+.history-items{list-style:none;padding:0;margin:0}.history-items li{display:flex;align-items:stretch;margin:0 0 8px}.history-items li button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;margin-right:7px}.history-items small{display:block}.save-option{display:flex;align-items:center;min-height:44px;padding:4px 0}.save-option input{height:20px;width:20px;flex:none;margin-right:9px}.save-caption{margin-bottom:8px}
+.notice{background:#fff1cc;border:1px solid #d0b36a;padding:9px 12px;border-radius:10px}
+.panel{border-radius:16px;border:1px solid #c4d1d9;background:#fff;padding:17px;margin-bottom:14px}
+.sheet{display:flex;align-items:flex-start;margin:0 -6px;flex-wrap:wrap}
+.sheet>.panel{margin-left:6px;margin-right:6px;width:calc(50% - 12px);min-width:0}
+.field{margin-bottom:12px}
+label,.cap{font-weight:700;display:block;margin-bottom:4px}
+input:not([type=radio]),textarea,select{width:100%;padding:9px;border:1px solid #668395;border-radius:8px;background:#fdfcf6;min-height:46px}
+textarea{resize:vertical;min-height:68px}
+textarea[readonly]{min-height:235px;white-space:pre-wrap}
+.field small,.small{font-size:16px;color:#3b576a}
+.output{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.chip{display:inline-block;background:#e1efed;color:#154c48;border-radius:20px;font-weight:bold;padding:3px 11px;margin-bottom:7px}
+.section-number,.card-kicker{font-size:15px;font-weight:500;color:#425d71;margin:0 0 4px}
+.heading-name-field{font-size:22px;font-weight:800}
+.heading-name-field::placeholder{font-size:16px;font-weight:400}
+#compare-heading{font-size:23px;font-weight:800;margin:4px 0 12px;line-height:1.35}
+#compare-note-label{font-size:15px;color:#3b576a}
+#compare-note{font-size:17px;color:#243c50}
+#progress{color:#3b576a;font-size:15px;margin:0 0 6px}
+.cards .panel{border-top:4px solid #176761}
+.cards .panel:last-child{border-top-color:#be811c}
+.prompt{border-left:4px solid #b27c25;background:#fff7dd;padding:10px 12px;margin-bottom:13px}
+.prompt p:last-child{margin-bottom:0}
+.length-count{font-size:21px;font-weight:800;color:#145d57;margin:.4em 0}
+#speech{min-height:180px}
+#add-hints li{margin:.25em 0}
+fieldset{padding:0;border:0;margin:0 0 12px;min-width:0}
+legend{font-weight:bold;padding:0}
+.option{display:flex;align-items:center;width:100%;min-height:46px;margin:6px 0;padding:5px 8px;border:1px solid #a6baca;border-radius:8px;background:#f8fbfb}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:9px}.role-grid .option{margin:3px 0}
+.option input{width:19px;height:19px;margin-right:9px;flex:none}
+.error{color:#842b21;font-weight:bold}
+#scratch-feedback{font-weight:700;color:#244d45}
+footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;font-size:14px}
+@media(max-width:650px){.wrap{padding-left:12px;padding-right:12px}.sheet{display:block;margin:0}.sheet>.panel{width:100%;margin:0 0 12px}.panel{padding:13px}h1{font-size:28px}.role-grid{display:block}.steps li{margin-right:12px}}
+.help-toggle{margin:8px 0 0;font-size:15px;background:#fff;color:#224c60}
+.help-card{margin:9px 0 0;padding:12px;background:#eef8f6;border:1px solid #75a99c;border-radius:10px}
+.help-card h4{font-size:20px;margin:0 0 8px}
+.help-card .help-topic{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:9px}
+.help-card .help-actions{margin-top:9px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">NAKANO LAB. ／ ポスター発表</div><h1>発表の組み立てコーチ</h1><p>いちばん伝えたいことと、見出しをつなげよう。</p><p class="ai-note">AIは使いません。</p></div></header>
+<main class="wrap">
+<ol class="steps" aria-label="今の手順">
+<li data-step="0" aria-current="step">① メモを書く</li>
+<li data-step="1">② つながりを見る</li>
+<li data-step="2">③ Wordへうつす</li>
+</ol>
+<p id="error" class="error" role="alert" hidden></p>
+<section data-section="0" aria-labelledby="edit-h">
+  <h2 id="edit-h" tabindex="-1">ポスターを見ながら、短いメモを書こう</h2>
+  <p>まだ発表の文にしなくていいよ。見出し3と4は、あるときだけ足そう。</p>
+    <div class="panel">
+    <div class="field"><label for="poster-title">1. ポスターのタイトル</label><input id="poster-title" maxlength="100" autocomplete="off" placeholder="ポスターの題名をうつす"></div>
+    <div><label for="claim">2. いちばん伝えたいこと</label><textarea id="claim" rows="2" maxlength="350" autocomplete="off" placeholder="聞いた人に、いちばん何を伝えたい？"></textarea></div>
+  </div>
+  <div id="headings" class="sheet"></div>
+  <div class="row"><button type="button" id="add">＋ 見出しを足す</button></div>
+  <div class="panel"><label for="summary">7. まとめ</label><textarea id="summary" rows="2" maxlength="350" autocomplete="off" placeholder="あなたがみんなに伝えたかったことは？"></textarea></div>
+  <button type="button" class="primary" id="check">つながりを見る →</button>
+<div class="row" id="memo-actions"><button type="button" id="reset">全部消す</button><button type="button" id="save">保存する</button><button type="button" id="history-toggle" aria-expanded="false" aria-controls="history">保存したメモ</button></div>
+<p id="save-status" class="small save-caption" role="status"></p>
+<section class="panel" id="history" aria-labelledby="history-label" hidden>
+<h2 id="history-label" tabindex="-1">保存したメモ</h2>
+<label class="save-option"><input type="checkbox" id="auto-save"> この端末だけに自動保存する</label>
+<p class="small">メモは外に送りません。同じブラウザーで開き直せます。共有iPadでは、ほかの人も履歴を見られます。</p>
+<ul class="history-items" id="history-list"></ul>
+<div class="row"><button type="button" id="history-clear">履歴をすべて消す</button><button type="button" id="history-close">とじる</button></div>
+</section>
+</section>
+<section data-section="1" aria-labelledby="review-h" hidden>
+  <p id="progress" role="status"></p>
+  <h2 id="review-h" tabindex="-1">聞く人に、つながりが伝わるかな？</h2>
+  <div class="sheet cards">
+    <div class="panel"><h3>いちばん伝えたいこと</h3><p class="output" id="compare-claim"></p></div>
+    <div class="panel"><p class="card-kicker" id="compare-label">今見ている見出し</p><h3 class="output" id="compare-heading"></h3><small id="compare-note-label">ここで話すこと</small><p class="output" id="compare-note"></p></div>
+  </div>
+  <fieldset id="roles"><legend>ここで伝えたいことは？</legend><div class="role-grid">
+    <label class="option"><input type="radio" name="role" value="intro"> みんなに知ってほしいこと</label>
+    <label class="option"><input type="radio" name="role" value="reason"> そう考えた理由</label>
+    <label class="option"><input type="radio" name="role" value="example"> 心にのこっている出来事</label>
+  </div></fieldset>
+  <div class="prompt" aria-live="polite"><h3 id="prompt-title" hidden>先生や友だちに、こう聞かれたらどう答える？</h3><p id="prompt"></p></div>
+  <div class="field">
+    <label for="bridge" id="bridge-label">つながりメモ（書けるときだけ）</label>
+    <textarea id="bridge" rows="2" maxlength="350" autocomplete="off" placeholder="言ってみて気づいたことを短くメモ"></textarea>
+  </div>
+  <div class="row" aria-label="見直しメモ"><button type="button" id="keep" aria-pressed="false">このままでよさそう</button><button type="button" id="revisit" aria-pressed="false">あとでもう一度見る</button></div>
+  <p id="scratch-feedback" aria-live="polite"></p>
+  <div class="row"><button type="button" id="previous">← 前へ</button><button type="button" id="edit">メモを書き直す</button><button type="button" id="next" class="primary">次へ →</button></div>
+</section>
+<section data-section="2" aria-labelledby="export-h" hidden>
+  <h2 id="export-h" tabindex="-1">メモをWordへうつそう</h2>
+  <p>Wordにメモをはりつけ、自分の言葉で発表の文を書こう。</p>
+  <p class="notice" id="revisit-list" hidden></p>
+  <div class="panel"><label for="export">Wordへ持っていくメモ</label><textarea id="export" readonly rows="12"></textarea>
+  <div class="row"><button type="button" class="primary" id="copy">メモをコピー</button><button type="button" id="edit-again">メモを直す</button></div>
+  <p id="copy-status" role="status" class="small">コピーできないときは、メモを長おしして「すべてを選択」→「コピー」。</p></div>
+<div class="panel" id="length-check" aria-labelledby="length-h">
+  <h3 id="length-h">発表の長さをたしかめよう</h3>
+  <p><strong>発表は2分30秒。原稿の目安は800字くらい（700〜900字）。</strong></p>
+  <label for="speech">本番で声に出す文</label>
+  <p class="small" id="speech-help">Wordの原稿をはるか、ここに書こう。読まない見出しや「（拍手）」は入れないでね。</p>
+  <textarea id="speech" rows="8" maxlength="10000" autocomplete="off" aria-describedby="speech-help"></textarea>
+  <div class="row" style="margin-top:8px"><button type="button" id="paste-memo">メモをはりつけ</button></div>
+  <p id="paste-status" role="status" class="small" hidden></p>
+  <p class="length-count" id="speech-count">0字</p>
+  <p id="speech-advice" role="status"></p>
+  <div class="prompt" id="add-hints" hidden>
+    <h3>足りない説明を、一つ足すなら？</h3>
+    <ul>
+      <li>どうしてそう思ったのか、もう一言足せる？</li>
+      <li>どんな出来事や、調べて分かったことがあった？</li>
+      <li>その話が、いちばん伝えたいことにどうつながる？</li>
+    </ul>
+    <p>書いたことをくり返すより、聞く人が「どうして？」と思いそうなところに足そう。</p>
+  </div>
+  <p class="small">字数は目安です。ポスターを指す時間や、聞く人が考える間も入れて、実際に話して計ろう。</p>
+  <div class="row"><button type="button" id="save-speech">原稿もこの端末に保存する</button></div>
+  <p id="speech-save-status" role="status" class="small"></p>
+</div>
+</section>
+</main>
+<footer class="wrap">小学校3年生向け ／ 発表の組み立てコーチ Ver.0.3.3</footer>
+<script>
+(function(){
+'use strict';
+var get=function(id){return document.getElementById(id);};
+var mk=function(tag,txt){var e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
+var headingBox=get('headings'), inputTitle=get('poster-title'), claim=get('claim'), summary=get('summary');
+var speech=get('speech'), bridge=get('bridge'), output=get('export'), error=get('error'), roles=document.querySelectorAll('#roles input');
+var items=[], pos=0, lastPos=0, summaryData={bridge:'',mark:''};
+var steps=document.querySelectorAll('[data-step]'), sections=document.querySelectorAll('[data-section]');
+var prompts={
+ intro:'みんなに何を知ってほしいの？ それを知ると、発表でいちばん伝えたいことの何が分かりやすくなる？',
+ reason:'どうしてそう考えたの？ この見出しのどの話が、その理由になるの？',
+ example:'どんな出来事が心にのこったの？ その出来事から、みんなにどんなことを伝えたいの？',
+ none:'上から一つえらぶと、それに合う質問が出るよ。'
+};
+var openHelpLauncher=null, closeCurrentHelp=null, helpSerial=0;
+function closeHelp(restore){
+ if(closeCurrentHelp)closeCurrentHelp(restore);
+}
+function helpQuestions(context){
+ var book=/絵本|本|物語|作品|読書/.test(context);
+ return [
+  ['自分で見た','何を見た？ 人や物の名前を、一つだけ。','それのどこを、友だちに見せたい？'],
+  ['本や資料で読んだ',book?'読んだ本やお話の名前を、一つだけ。':'何を読んだ？ 本や資料の名前を、一つだけ。','そこに書いてあったことで、友だちに話したいことを一つ。'],
+  ['人に聞いた','だれに聞いた？ 「先生」など、一言でいいよ。','その人の話の中で、友だちに伝えたいことを一つ。'],
+  ['自分でやった','自分で何をした？ 一つだけ。','やってみて、友だちに話したいことは何かな？']
+ ];
+}
+function addHelp(dest, getContext){
+ var opener=mk('button','わからない'),host=mk('div'),id='help-'+(++helpSerial);
+ opener.type='button';opener.className='help-toggle';opener.setAttribute('aria-expanded','false');opener.setAttribute('aria-controls',id);
+ host.id=id;host.className='help-card';host.hidden=true;
+ dest.parentNode.appendChild(opener);dest.parentNode.appendChild(host);
+ opener.addEventListener('click',function(){
+  if(openHelpLauncher===opener){closeHelp(true);return;}
+  closeHelp(false);
+  host.hidden=false;opener.setAttribute('aria-expanded','true');openHelpLauncher=opener;
+  closeCurrentHelp=function(restore){
+   host.hidden=true;host.textContent='';opener.setAttribute('aria-expanded','false');
+   openHelpLauncher=null;closeCurrentHelp=null;
+   if(restore)opener.focus();
+  };
+  function btn(parent,label,fn){
+   var e=mk('button',label);e.type='button';e.addEventListener('click',fn);parent.appendChild(e);return e;
+  }
+  function row(parent){
+   var control=mk('div');control.className='row help-actions';parent.appendChild(control);return control;
+  }
+  var context=getContext().trim(), options=helpQuestions(context), selected=null;
+  if(context){
+   var topic=mk('p');topic.className='help-topic';topic.appendChild(mk('strong','今の話：'));topic.appendChild(document.createTextNode(context));host.appendChild(topic);
+  }
+  var choose=mk('div'), recall=mk('div'), draft=mk('div');
+  host.appendChild(choose);host.appendChild(recall);host.appendChild(draft);recall.hidden=true;draft.hidden=true;
+  var title=mk('h4','① この話、何から思い出せそう？');title.tabIndex=-1;choose.appendChild(title);
+  var choices=row(choose);
+  var q=mk('h4');q.tabIndex=-1;recall.appendChild(q);
+  var one=mk('input');one.id=id+'-seen';one.maxLength=80;one.autocomplete='off';
+  var label=mk('label','思い出したこと（一言でいいよ）');label.htmlFor=one.id;recall.appendChild(label);recall.appendChild(one);
+  var q2=mk('h4');q2.tabIndex=-1;draft.appendChild(q2);
+  var memory=mk('p');draft.appendChild(memory);
+  var own=mk('textarea');own.id=id+'-own';own.maxLength=350;own.rows=2;own.autocomplete='off';
+  var ownLabel=mk('label','発表で話したいことを、一言書こう');ownLabel.htmlFor=own.id;draft.appendChild(ownLabel);draft.appendChild(own);
+  var feedback=mk('p');feedback.setAttribute('role','status');
+  var r=row(recall),d=row(draft);
+  var next=btn(r,'次の問いへ',function(){
+   if(!one.value.trim())return;
+   memory.textContent='思い出したこと：'+one.value.trim();q2.textContent=selected[2];
+   recall.hidden=true;draft.hidden=false;q2.focus();
+  });next.disabled=true;
+  one.addEventListener('input',function(){next.disabled=!one.value.trim();});
+  btn(r,'手がかりをえらび直す',function(){
+   recall.hidden=true;choose.hidden=false;title.focus();
+  });
+  var add=btn(d,'この一言をメモに足す',function(){
+   var v=own.value.trim(); if(!v)return;
+   var after=dest.value.trim()?dest.value+'\n'+v:v;
+   if(after.length>dest.maxLength){feedback.textContent='今のメモを残すには、足したい一言を短くしてね。';return;}
+   dest.value=after;dest.dispatchEvent(new Event('input',{bubbles:true}));closeHelp(false);dest.focus();
+  });add.disabled=true;
+  own.addEventListener('input',function(){add.disabled=!own.value.trim();});
+  btn(d,'前の問いへ',function(){draft.hidden=true;recall.hidden=false;q.focus();});
+  options.forEach(function(opt){
+   btn(choices,opt[0],function(){
+    if(selected!==opt){one.value='';own.value='';next.disabled=true;add.disabled=true;}
+    selected=opt;q.textContent=opt[1];choose.hidden=true;recall.hidden=false;feedback.textContent='';q.focus();
+   });
+  });
+  var controls=row(host);
+  btn(controls,'先生や友だちと考える',function(){
+   feedback.textContent='「この話で何をしたか、いっしょに思い出して」と聞いてみよう。今は書かずに、とじてもいいよ。';
+  });
+  btn(controls,'とじて 自分で書く',function(){closeHelp(false);dest.focus();});
+  host.appendChild(feedback);title.focus();
+ });
+}
+
+function clearError(s){error.textContent=s||'';error.hidden=!s;}
+function show(p){
+ if(p!==0)closeHelp(false);
+ for(var n=0;n<3;n++){sections[n].hidden=p!==n;if(p===n)steps[n].setAttribute('aria-current','step');else steps[n].removeAttribute('aria-current');}
+ var target=get(['edit-h','review-h','export-h'][p]);target.focus();
+}
+function addItem(h,n){
+ var i=items.length,box=mk('div');box.className='panel';
+ var title=mk('h3','見出し '+(i+1));title.className='section-number';box.appendChild(title);
+ var a=mk('input');a.className='heading-name-field';a.id='heading-'+i;a.maxLength=100;a.autocomplete='off';a.placeholder='ポスターの見出しをうつす';a.value=h||'';
+ var b=mk('textarea');b.id='note-'+i;b.rows=2;b.maxLength=350;b.autocomplete='off';b.placeholder='ここでは何を話す？';b.value=n||'';
+ function field(el,text){var d=mk('div'),label=mk('label',text);d.className='field';label.htmlFor=el.id;d.appendChild(label);d.appendChild(el);box.appendChild(d);}
+ field(a,'見出し '+(i+1)+' の名前');field(b,'ここで話すこと（見出し '+(i+1)+'）');
+ addHelp(b,function(){return a.value.trim()||inputTitle.value;});
+ var data={name:a,note:b,box:box,role:'',bridge:'',mark:''};items.push(data);
+ function clearMark(){data.mark='';changed();}
+ a.addEventListener('input',clearMark);b.addEventListener('input',clearMark);
+ if(i>=2){
+   var remove=mk('button','この見出しを消す');remove.type='button';remove.className='remove-heading';remove.id='remove-'+i;box.appendChild(remove);
+   remove.addEventListener('click',function(){
+     if((a.value.trim()||b.value.trim()||data.bridge.trim())&&!window.confirm('この見出しのメモを消しますか？'))return;
+     if(box.contains(openHelpLauncher))closeHelp(false);
+     var at=items.indexOf(data);items.splice(at,1);headingBox.removeChild(box);renumber();changed();(items[at]||items[at-1]).name.focus();
+   });
+ }
+ headingBox.appendChild(box);renumber();return data;
+}
+function renumber(){
+ items.forEach(function(item,i){
+  item.box.querySelector('h3').textContent='見出し '+(i+1);
+  var labs=item.box.querySelectorAll('label');
+  item.name.id='heading-'+i;item.note.id='note-'+i;
+  labs[0].htmlFor=item.name.id;labs[0].textContent='見出し '+(i+1)+' の名前';
+  labs[1].htmlFor=item.note.id;labs[1].textContent='ここで話すこと（見出し '+(i+1)+'）';
+  var rm=item.box.querySelector('.remove-heading');if(rm)rm.id='remove-'+i;
+ });
+ get('add').hidden=items.length>=4;
+}
+function resetData(){
+ closeHelp(false);
+ cleanState();
+ inputTitle.value='';claim.value='';summary.value='';bridge.value='';output.value='';speech.value='';showPaste('');renderLength();
+ headingBox.textContent='';items=[];summaryData={bridge:'',mark:''};pos=0;lastPos=0;
+ addItem('','');addItem('','');clearError('');
+}
+function filled(){return inputTitle.value.trim()||claim.value.trim()||summary.value.trim()||speech.value.trim()||summaryData.bridge.trim()||items.some(function(d){return d.name.value.trim()||d.note.value.trim()||d.bridge.trim();});}
+function verify(){
+ var problem='';
+ if(!claim.value.trim())problem='いちばん伝えたいことを書こう。';
+ else if(!items[0].name.value.trim()||!items[1].name.value.trim())problem='見出し1と2の名前を書こう。';
+ else if(items.some(function(d,i){return i>=2&&!d.name.value.trim()&&(d.note.value.trim()||items.slice(i+1).some(function(later){return later.name.value.trim();}));}))problem='足した見出しに、順番に名前をつけよう。';
+ clearError(problem);if(problem){show(0);error.setAttribute('tabindex','-1');error.focus();return false;}return true;
+}
+function active(){return items.filter(function(d){return d.name.value.trim();});}
+function current(){return active()[pos]||summaryData;}
+function markButtons(){
+ var d=current();get('keep').setAttribute('aria-pressed',String(d.mark==='ok'));get('revisit').setAttribute('aria-pressed',String(d.mark==='later'));
+ get('scratch-feedback').textContent=d.mark==='ok'?'「このまま」とメモしたよ。':d.mark==='later'?'あとで見るところに入れたよ。':'';
+}
+function renderReview(){
+ var list=active(),isSummary=pos>=list.length,d=current();
+ get('progress').textContent='見直し '+(pos+1)+' / '+(list.length+1);
+ get('compare-claim').textContent=claim.value.trim();
+ get('compare-label').textContent=isSummary?'まとめ':'見出し '+(pos+1);
+ get('compare-heading').textContent=isSummary?(summary.value.trim()||'まとめはまだ書いていないよ。'):d.name.value.trim();
+ get('compare-note').textContent=isSummary?'':(d.note.value.trim()||'ここで話すことはまだメモしていないよ。');
+ get('roles').hidden=isSummary;
+ get('compare-note-label').hidden=isSummary;
+ get('prompt-title').hidden=!isSummary&&!d.role;
+ for(var i=0;i<roles.length;i++)roles[i].checked=roles[i].value===d.role;
+ get('prompt').textContent=isSummary?'はじめに伝えたかったことは、さいごのまとめにも書けているかな？':(prompts[d.role]||prompts.none);
+ bridge.value=d.bridge;
+ get('next').textContent=isSummary?'Wordへうつす →':'次へ →';
+ get('previous').hidden=pos===0;
+ markButtons();
+}
+function startReview(at){if(!verify())return;pos=Math.min(at,active().length);lastPos=pos;renderReview();show(1);}
+function exportDraft(){
+ if(!verify())return;flush(false);
+ var list=active(), lines=[], missing=[];
+ if(inputTitle.value.trim())lines.push('【タイトル】\n'+inputTitle.value.trim());
+ lines.push('【いちばん伝えたいこと】\n'+claim.value.trim());
+ list.forEach(function(d,i){
+  var line='【見出し '+(i+1)+'】'+d.name.value.trim();
+  if(d.note.value.trim())line+='\n'+d.note.value.trim();
+  if(d.bridge.trim())line+='\n［つながりメモ］'+d.bridge.trim();
+  lines.push(line);
+  if(d.mark==='later')missing.push('見出し '+(i+1)+'「'+d.name.value.trim()+'」');
+ });
+ lines.push('【まとめ】'+(summary.value.trim()?'\n'+summary.value.trim():'')+(summaryData.bridge.trim()?'\n［さいごのメモ］'+summaryData.bridge.trim():''));
+ if(!summary.value.trim()||summaryData.mark==='later')missing.push('まとめ');
+ output.value=lines.join('\n\n');
+ showPaste('');
+ get('revisit-list').textContent=missing.length?'あとでたしかめるところ：'+missing.join('、'):'';
+ get('revisit-list').hidden=!missing.length;
+ get('copy-status').textContent='コピーできないときは、メモを長おしして「すべてを選択」→「コピー」。';
+ show(2);
+}
+function renderLength(){
+ var n=Array.from(speech.value.replace(/\s/g,'')).length;
+ var count=n.toLocaleString('ja-JP')+'字';
+ if(n>0&&n<800)count+='（800字の目安まで あと'+(800-n)+'字）';
+ get('speech-count').textContent=count;
+ var advice=n===0?'原稿を入れると、今の字数が出るよ。':
+    n<700?'伝えたいことが、聞く人に伝わるように、説明を足せる場所をさがそう。':
+    n<800?'目安のはんいに入ったよ。伝わりにくいところがあれば、一言だけ足そう。':
+    n<=900?'目安のはんいに入ったよ。声に出して時間を計ろう。':
+    'まず、声に出して時間を計ろう。長すぎたら、同じ話をくり返しているところから見直そう。';
+ if(get('speech-advice').textContent!==advice)get('speech-advice').textContent=advice;
+ get('add-hints').hidden=!(n>0&&n<800);
+}
+function showPaste(message){
+ var status=get('paste-status');status.textContent=message;status.hidden=!message;
+}
+speech.addEventListener('input',function(){showPaste('');renderLength();changed();});
+get('paste-memo').addEventListener('click',function(){
+ var memo=output.value, prev=speech.value;
+ if(!memo.trim()){showPaste('はりつけるメモがありません。');return;}
+ if(prev===memo || prev.slice(-(memo.length+2))==='\n\n'+memo){showPaste('同じメモは、もう入っています。');return;}
+ var next=prev.trim()?prev+'\n\n'+memo:memo;
+ if(next.length>speech.maxLength){showPaste('長すぎてはりつけられません。先に原稿を短くしてください。');return;}
+ speech.value=next;renderLength();changed();
+ showPaste((prev.trim()?'元の文を残して、さいごにメモを足しました。':'メモをはりつけました。')+' 本番で読まない見出しやメモは消そう。');
+});
+function manual(){
+ output.focus();output.select();output.setSelectionRange(0,output.value.length);
+ get('copy-status').textContent='自動でコピーできないときは、メモを長おしして「すべてを選択」→「コピー」。';
+}
+for(var i=0;i<roles.length;i++)roles[i].addEventListener('change',function(){current().role=this.value;get('prompt-title').hidden=false;get('prompt').textContent=prompts[this.value];changed();});
+bridge.addEventListener('input',function(){current().bridge=bridge.value;changed();});
+claim.addEventListener('input',function(){summaryData.mark='';items.forEach(function(d){d.mark='';});changed();});
+summary.addEventListener('input',function(){summaryData.mark='';changed();});
+inputTitle.addEventListener('input',changed);
+get('keep').addEventListener('click',function(){current().mark='ok';markButtons();changed();});
+get('revisit').addEventListener('click',function(){current().mark='later';markButtons();changed();});
+get('add').addEventListener('click',function(){if(items.length<4){addItem('','').name.focus();changed();}});
+get('reset').addEventListener('click',function(){if(replaceOkay()){resetData();inputTitle.focus();say('画面のメモを消しました。');}});
+get('check').addEventListener('click',function(){startReview(lastPos);});
+get('previous').addEventListener('click',function(){startReview(pos-1);});
+get('next').addEventListener('click',function(){if(pos>=active().length)exportDraft();else startReview(pos+1);});
+function edit(){lastPos=pos;clearError('');show(0);}
+get('edit').addEventListener('click',edit);
+get('edit-again').addEventListener('click',edit);
+get('copy').addEventListener('click',function(){
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){get('copy-status').textContent='コピーしたよ。Wordで「はりつけ」をえらぼう。';},manual);}else manual();
+});
+var storageKey='nakano.poster.drafts.v1', settingKey='nakano.poster.autosave.v1';
+var draftId='', dirty=false, saveTimer=0;
+var panel=get('history'), listBox=get('history-list'), saveStatus=get('save-status'), auto=get('auto-save');
+function say(s){saveStatus.textContent=s;get('speech-save-status').textContent=s;}
+function readDrafts(){
+ var raw=window.localStorage.getItem(storageKey);
+ if(!raw)return [];
+ var set=JSON.parse(raw);
+ if(!Array.isArray(set))throw new Error('history');
+ return set.filter(function(d){return d&&typeof d.id==='string'&&typeof d.updated==='number'&&d.fields&&Array.isArray(d.fields.sections);});
+}
+function saveAllowed(){
+ try{return auto.checked&&window.localStorage.getItem(settingKey)!=='off';}
+ catch(e){return false;}
+}
+function shortText(v,n){return typeof v==='string'?v.slice(0,n):'';}
+function setRole(v){return ['intro','reason','example'].indexOf(v)!==-1?v:'';}
+function setMark(v){return v==='ok'||v==='later'?v:'';}
+function snapshot(){
+ return {title:inputTitle.value,claim:claim.value,summary:summary.value,speech:speech.value,lastPos:lastPos,
+   sections:items.map(function(d){return {title:d.name.value,note:d.note.value,role:d.role,bridge:d.bridge,mark:d.mark};}),
+   summaryData:{bridge:summaryData.bridge,mark:summaryData.mark}};
+}
+function flush(quiet,manual){
+ clearTimeout(saveTimer);saveTimer=0;
+ if(!filled()){if(manual)say('メモを書いてから保存してね。');return;}
+ if(!manual&&(!dirty||!saveAllowed()))return;
+ try{
+   var drafts=readDrafts();
+   if(!draftId)draftId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+   var row={id:draftId,updated:Date.now(),fields:snapshot()};
+   drafts=drafts.filter(function(d){return d.id!==row.id;});
+   drafts.unshift(row);
+   window.localStorage.setItem(storageKey,JSON.stringify(drafts));
+   dirty=false;if(!quiet)say('この端末に保存しました。');
+ }catch(e){if(!quiet)say('保存できませんでした。Wordへコピーして残してください。');}
+}
+function changed(){
+ dirty=true;
+ if(!saveAllowed())return;
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(function(){flush(false);},350);
+}
+function cleanState(){
+ clearTimeout(saveTimer);saveTimer=0;draftId='';dirty=false;
+}
+function fillSaved(record){
+ resetData();var f=record.fields;
+ inputTitle.value=shortText(f.title,100);
+ claim.value=shortText(f.claim,350);
+ summary.value=shortText(f.summary,350);
+ speech.value=shortText(f.speech,10000);renderLength();
+ f.sections.slice(0,4).forEach(function(v,i){
+   if(!v||typeof v!=='object')return;
+   var d=items[i]||addItem('','');
+   d.name.value=shortText(v.title,100);d.note.value=shortText(v.note,350);
+   d.role=setRole(v.role);d.bridge=shortText(v.bridge,350);d.mark=setMark(v.mark);
+ });
+ if(f.summaryData){summaryData.bridge=shortText(f.summaryData.bridge,350);summaryData.mark=setMark(f.summaryData.mark);}
+ lastPos=Number.isInteger(f.lastPos)?Math.max(0,Math.min(f.lastPos,4)):0;
+ draftId=record.id;dirty=false;
+ closeHistory();show(0);say('履歴のメモを開きました。');
+}
+function closeHistory(){
+ panel.hidden=true;get('history-toggle').setAttribute('aria-expanded','false');
+}
+function deleteSaved(id){
+ var all=id===null;
+ if(!window.confirm(all?'この端末の保存済みメモをすべて消しますか？':'この保存済みメモを消しますか？'))return;
+ try{
+   if(all)window.localStorage.removeItem(storageKey);
+   else window.localStorage.setItem(storageKey,JSON.stringify(readDrafts().filter(function(d){return d.id!==id;})));
+   if(all||draftId===id)cleanState();
+   renderHistory();
+   say('選んだ履歴を消しました。編集中の画面はそのままです。');
+   get('history-label').focus();
+ }catch(e){say('履歴を消せませんでした。');}
+}
+function renderHistory(){
+ listBox.textContent='';
+ try{
+   var drafts=readDrafts().sort(function(a,b){return b.updated-a.updated;});
+   get('history-clear').disabled=!drafts.length;
+   if(!drafts.length){listBox.appendChild(mk('p','保存されたメモはありません。'));return;}
+   drafts.forEach(function(d){
+     var rec=mk('li'), f=d.fields, open=mk('button'), remove=mk('button','消す');
+     open.type='button';remove.type='button';
+     var caption=(shortText(f.title,100).trim()||shortText(f.claim,90).trim()||'題名なしのメモ');
+     open.appendChild(mk('strong',caption));
+     open.appendChild(mk('small',new Date(d.updated).toLocaleString('ja-JP')));
+     remove.setAttribute('aria-label',caption+'を履歴から消す');
+     open.addEventListener('click',function(){
+       if(dirty&&filled()){
+         flush(false);
+         if(dirty&&!window.confirm('今のメモは保存されていません。別のメモを開きますか？'))return;
+       }
+       try{var latest=readDrafts().find(function(x){return x.id===d.id;});if(latest)fillSaved(latest);else renderHistory();}
+       catch(e){say('履歴を開けませんでした。');}
+     });
+     remove.addEventListener('click',function(){deleteSaved(d.id);});
+     rec.appendChild(open);rec.appendChild(remove);listBox.appendChild(rec);
+   });
+ }catch(e){
+   listBox.appendChild(mk('p','このブラウザーでは履歴を開けません。Wordへコピーして残してください。'));
+   get('history-clear').disabled=true;
+ }
+}
+function replaceOkay(){
+ flush(false);
+ if(!filled())return true;
+ return window.confirm(dirty?'保存していない内容が消えます。画面のメモを全部消しますか？':'画面のメモを全部消しますか？ 保存したメモは残ります。');
+}
+try{
+ var storage=window.localStorage;
+ var probe=storageKey+'.check';
+ storage.setItem(probe,'1');storage.removeItem(probe);
+ auto.checked=storage.getItem(settingKey)==='on';
+ say(auto.checked?'この端末だけに自動保存します。':'');
+}catch(e){auto.checked=false;auto.disabled=true;say('このブラウザーでは保存できません。Wordへコピーして残してください。');}
+get('save-speech').addEventListener('click',function(){flush(false,true);});
+get('save').addEventListener('click',function(){flush(false,true);if(!panel.hidden)renderHistory();});
+get('history-toggle').addEventListener('click',function(){
+ if(!panel.hidden){closeHistory();return;}
+ flush(false);renderHistory();panel.hidden=false;
+ this.setAttribute('aria-expanded','true');get('history-label').focus();
+});
+get('history-close').addEventListener('click',function(){closeHistory();get('history-toggle').focus();});
+get('history-clear').addEventListener('click',function(){deleteSaved(null);});
+auto.addEventListener('change',function(){
+ try{
+   window.localStorage.setItem(settingKey,auto.checked?'on':'off');
+   if(auto.checked){say('この端末だけに自動保存します。');if(filled())changed();}
+   else{clearTimeout(saveTimer);saveTimer=0;say('自動保存はオフです。前の履歴は「履歴」から消せます。');}
+ }catch(e){auto.checked=false;say('保存設定を変更できませんでした。');}
+});
+window.addEventListener('pagehide',function(){flush(true);});
+document.addEventListener('visibilitychange',function(){if(document.hidden)flush(true);});
+
+addHelp(claim,function(){var h=active()[0];return inputTitle.value.trim()||(h?h.name.value:'');});
+addHelp(summary,function(){return claim.value.trim()||inputTitle.value;});
+resetData();
+})();
+</script>
+</body>
+</html>
