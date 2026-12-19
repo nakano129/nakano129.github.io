@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music Container｜NAKANO LAB.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172b40;font:17px system-ui,sans-serif;line-height:1.5}header{background:#172b40;color:white;padding:32px 20px}header p{margin:0}main,header div{max-width:940px;margin:auto}main{padding:20px}.hint{background:#e5edf5;border-radius:10px;padding:12px 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}article{background:white;border:1px solid #cbd9e6;border-radius:12px;padding:16px}h1,h3,p{margin-top:0}article p{margin-bottom:10px}.small{font-size:.86em;color:#4b5c6d}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 0}button,a.download{font:inherit;display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border:1px solid #37506b;border-radius:8px;color:#172b40;background:white;text-decoration:none}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #2368c4;outline-offset:2px}button[aria-pressed=true]{background:#d6e8f8}#status{font-weight:600}footer{padding:20px 0;color:#4b5c6d}
+</style>
+</head>
+<body>
+<header><div><p>NAKANO LAB.</p><h1>Music Container</h1><p>クラシックBGMとオリジナル効果音の試聴室</p></div></header>
+<main>
+<p class="hint">音量を小さめにしてから「試聴する」を押してください。自動では音は鳴りません。BGMはくり返し、効果音は1回だけ鳴ります。</p>
+<div class="bar"><button id="stop" type="button">音を止める</button><label>音量 <input id="volume" type="range" min="0" max="100" value="25"></label><span role="status" id="status">停止中</span></div>
+<p><a class="download" href="apps/nakatetsu-v2/">きつね旅行記 西三河版の試験用ページ</a> <span class="small">iPadのSafariで試聴できます。</span></p>
+<h2>クラシックBGM・達成音</h2><div class="grid" id="bgm"></div>
+<h2>オリジナル効果音</h2><div class="grid" id="se"></div>
+<footer>Safariでスライダーが反映されない場合は、端末側で音量を調整してください。<br>出典・素材の利用条件は同梱の <code>assets/audio/licenses/</code> をご覧ください。</footer>
+</main>
+<script src="assets/audio/catalog.js"></script>
+<script>
+(function(){
+var player = new Audio(), active=null, token=0;
+var status=document.getElementById('status'), volume=document.getElementById('volume');
+function setVolume(){try{player.volume=Number(volume.value)/100;}catch(e){}}
+function stop(){token++;player.pause();if(active){active.setAttribute('aria-pressed','false');active=null;} status.textContent='停止中';}
+function unavailable(){if(!active)return;stop();status.textContent='音を再生できませんでした。';}
+document.getElementById('stop').onclick=stop;
+volume.oninput=setVolume;
+player.onended=stop;
+player.onerror=unavailable;
+function el(tag,str,cl){var n=document.createElement(tag);if(str)n.textContent=str;if(cl)n.className=cl;return n;}
+function card(item, list){
+ var box=el('article'), play=el('button','試聴する'), dl=el('a','保存','download'), bar=el('div',null,'bar');
+ box.appendChild(el('h3',item.title));
+ if(item.by)box.appendChild(el('p',item.by,'small'));
+ box.appendChild(el('p',item.note));
+ play.type='button';play.setAttribute('aria-pressed','false');play.setAttribute('aria-label',item.title+'を試聴する');
+ play.onclick=function(){
+   var same=active===play;stop();if(same)return;active=play;var id=token;play.setAttribute('aria-pressed','true');status.textContent=item.title+'を再生中';
+   player.src='assets/audio/'+item.file;player.loop=!!item.loop;setVolume();
+   try {var p=player.play();if(p && p.catch)p.catch(function(){if(id===token)unavailable();});}catch(e){if(id===token)unavailable();}
+ };
+ dl.href='assets/audio/'+item.file;dl.download=item.file.split('/').pop();dl.setAttribute('aria-label',item.title+'を保存');
+ bar.appendChild(play);bar.appendChild(dl);box.appendChild(bar);
+ if(item.source){var a=el('a','原曲の出典');a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);}
+ document.getElementById(list).appendChild(box);
+}
+var songs=window.MUSIC_CONTAINER_TRACKS||[];
+if(!songs.length)document.getElementById('bgm').textContent='準備中です。';
+songs.forEach(function(x){card(x,'bgm');});
+[
+ ['dice-roll','サイコロを振る','回転の始まり'],
+ ['dice-result','出目が決まる','サイコロの結果'],
+ ['arrival','到着','マスに止まったとき'],
+ ['plus','プラス駅','所持金が増えたとき'],
+ ['purchase','物件を購入','短い購入通知'],
+ ['card-get','カードを獲得','カードをもらったとき'],
+ ['card-use','カードを使う','カードを使ったとき'],
+ ['correct','正解','算数など'],
+ ['try-again','もういちど','刺激の少ない通知音'],
+ ['combo','コンボ','パズルなど'],
+ ['finish','対戦終了','勝敗を問わない終了音']
+].forEach(function(x){card({title:x[1],note:x[2],file:'se/'+x[0]+'.wav'},'se');});
+card({title:'購入ファンファーレ',note:'短い購入通知の代わりに使えます。',file:'fanfare/purchase.wav'},'se');
+}());
+</script>
+</body></html>
