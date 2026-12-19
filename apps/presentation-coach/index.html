@@ -78,6 +78,9 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
 .help-choices button{margin:0;text-align:left;font-size:15px;padding:7px 9px;min-height:44px}
 .help-card details{margin:8px 0}.help-card details summary{cursor:pointer;min-height:44px;display:list-item;padding:8px 0}
 .help-headings{margin:0 0 10px;padding-left:22px;overflow-wrap:anywhere}
+ruby{ruby-align:center}rt{font-size:.59em;line-height:1;font-weight:500}
+.help-choices button{line-height:1.55}
+#memo-actions button{line-height:1.5}
 </style>
 </head>
 <body>
@@ -93,14 +96,14 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
   <h2 id="edit-h" tabindex="-1">ポスターを見ながら、短いメモを書こう</h2>
   <p>まだ発表の文にしなくていいよ。見出し3と4は、あるときだけ足そう。</p>
     <div class="panel">
-    <div class="field"><label for="poster-title">1. ポスターのタイトル</label><input id="poster-title" maxlength="100" autocomplete="off" placeholder="ポスターの題名をうつす"></div>
-    <div><label for="claim">2. いちばん伝えたいこと</label><textarea id="claim" rows="2" maxlength="350" autocomplete="off" placeholder="聞いた人に、いちばん何を伝えたい？"></textarea></div>
+    <div class="field"><label for="poster-title">1. ポスターのタイトル</label><input id="poster-title" maxlength="100" autocomplete="off" placeholder="ポスターのタイトルをうつす"></div>
+    <div><label for="claim">2. いちばん伝えたいこと</label><textarea id="claim" rows="2" maxlength="350" autocomplete="off" placeholder="きく みんなに、いちばん なにを つたえたい？"></textarea></div>
   </div>
   <div id="headings" class="sheet"></div>
   <div class="row"><button type="button" id="add">＋ 見出しを足す</button></div>
   <div class="panel"><h3>7. まとめ</h3>
-   <div class="field"><label for="summary">ポスターに書いたまとめ</label><textarea id="summary" rows="2" maxlength="350" autocomplete="off" placeholder="ポスターに書いてあることをうつそう"></textarea></div>
-   <div><label for="summary-speech">まとめで話すこと</label><textarea id="summary-speech" rows="2" maxlength="350" autocomplete="off" placeholder="あなたがみんなに伝えたかったことは？"></textarea></div>
+   <div class="field"><label for="summary">ポスターに書いたまとめ</label><textarea id="summary" rows="2" maxlength="350" autocomplete="off" placeholder="ポスターに かいてあることを うつそう"></textarea></div>
+   <div><label for="summary-speech">まとめで話すこと</label><textarea id="summary-speech" rows="2" maxlength="350" autocomplete="off" placeholder="あなたが みんなに つたえたかったことは？"></textarea></div>
   </div>
   <button type="button" class="primary" id="check">つながりを見る →</button>
 <div class="row" id="memo-actions"><button type="button" id="reset">全部消す</button><button type="button" id="save">保存する</button><button type="button" id="history-toggle" aria-expanded="false" aria-controls="history">保存したメモ</button></div>
@@ -128,7 +131,7 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
   <div class="prompt" aria-live="polite"><h3 id="prompt-title" hidden>先生や友だちに、こう聞かれたらどう答える？</h3><p id="prompt"></p></div>
   <div class="field">
     <label for="bridge" id="bridge-label">つながりメモ（書けるときだけ）</label>
-    <textarea id="bridge" rows="2" maxlength="350" autocomplete="off" placeholder="言ってみて気づいたことを短くメモ"></textarea>
+    <textarea id="bridge" rows="2" maxlength="350" autocomplete="off" placeholder="いってみて、きづいたことを メモ"></textarea>
   </div>
   <div class="row" aria-label="見直しメモ"><button type="button" id="keep" aria-pressed="false">このままでよさそう</button><button type="button" id="revisit" aria-pressed="false">あとでもう一度見る</button></div>
   <p id="scratch-feedback" aria-live="polite"></p>
@@ -166,12 +169,38 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
 </div>
 </section>
 </main>
-<footer class="wrap">小学校3年生向け ／ 発表の組み立てコーチ Ver.0.3.4</footer>
+<footer class="wrap">小学校3年生向け ／ 発表の組み立てコーチ Ver.0.3.5</footer>
 <script>
 (function(){
 'use strict';
 var get=function(id){return document.getElementById(id);};
-var mk=function(tag,txt){var e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
+
+/* Furigana for the app's own Japanese; pupil drafts always stay plain text. */
+var APP_READINGS={"一つ":"ひと","一度":"いちど","一言":"ひとこと","上":"うえ","中":"なか","二":"ふた","人":"ひと","今":"いま","伝":"つた","何":"なに","使":"つか","例":"れい","保存済":"ほぞんず","保存設定":"ほぞんせってい","自動保存":"じどうほぞん","保存":"ほぞん","元":"もと","先":"さき","先生":"せんせい","入れ":"い","入っ":"はい","全部":"ぜんぶ","共有":"きょうゆう","内容":"ないよう","出来事":"できごと","出":"だ","分かった":"わ","分かる":"わ","分かり":"わ","分":"ふん","初":"はじ","別":"べつ","前":"まえ","原稿":"げんこう","友":"とも","口":"くち","合":"あ","同":"おな","名前":"なまえ","問":"と","場所":"ばしょ","声":"こえ","変更":"へんこう","変":"か","外":"そと","大切":"たいせつ","字数":"じすう","字":"じ","実際":"じっさい","小学校":"しょうがっこう","履歴":"りれき","年生":"ねんせい","向":"む","心":"こころ","思":"おも","戻":"もど","手順":"てじゅん","拍手":"はくしゅ","持":"も","指":"さ","教":"おし","文":"ぶん","新":"あたら","時間":"じかん","書":"か","最初":"さいしょ","本番":"ほんばん","本":"ほん","資料":"しりょう","次":"つぎ","残":"のこ","気":"き","決":"き","消":"け","理由":"りゆう","画面":"がめん","発表":"はっぴょう","目安":"めやす","直":"なお","知":"し","短":"みじか","秒":"びょう","立":"た","答":"こた","組":"く","編集中":"へんしゅうちゅう","考":"かんが","聞":"き","自分":"じぶん","自動":"じどう","見出":"みだ","見直":"みなお","見":"み","言葉":"ことば","言":"い","計":"はか","話す":"はな","話し":"はな","話して":"はな","話した":"はな","話":"はなし","説明":"せつめい","読":"よ","調":"しら","質問":"しつもん","足":"た","近":"ちか","返":"かえ","送":"おく","選択":"せんたく","選":"えら","長おし":"なが","長":"なが","開":"ひら","間":"ま","順番":"じゅんばん","題名":"だいめい","端末":"たんまつ","補":"おぎな","出て":"で","開く":"ひら","開い":"ひら","入る":"はい"};
+var appReadPattern=new RegExp(Object.keys(APP_READINGS).sort(function(a,b){return b.length-a.length;}).join('|'),'g');
+function rubyText(value){
+ var fragment=document.createDocumentFragment(), match, offset=0, str=String(value);
+ appReadPattern.lastIndex=0;
+ while((match=appReadPattern.exec(str))){
+  var term=match[0], stem=term.replace(/[ぁ-ゖ]+$/g,''), ruby=document.createElement('ruby'), rt=document.createElement('rt');
+  if(match.index>offset)fragment.appendChild(document.createTextNode(str.slice(offset,match.index)));
+  ruby.appendChild(document.createTextNode(stem));rt.textContent=APP_READINGS[term];ruby.appendChild(rt);fragment.appendChild(ruby);
+  if(term.length>stem.length)fragment.appendChild(document.createTextNode(term.slice(stem.length)));
+  offset=match.index+term.length;
+ }
+ if(offset<str.length)fragment.appendChild(document.createTextNode(str.slice(offset)));
+ return fragment;
+}
+function appText(e,t){e.textContent='';e.appendChild(rubyText(t));}
+function appOwn(e,value,empty){if(value)e.textContent=value;else appText(e,empty);}
+function rubyInitialLabels(){
+ var scan=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), found=[], n;
+ while((n=scan.nextNode())){
+  if(!n.parentNode.closest('script,style,textarea,ruby,rt')&&/[\u3400-\u9fff]/.test(n.nodeValue))found.push(n);
+ }
+ found.forEach(function(node){node.parentNode.replaceChild(rubyText(node.nodeValue),node);});
+}
+var mk=function(tag,txt){var e=document.createElement(tag);if(txt!==undefined)appText(e,txt);return e;};
 var headingBox=get('headings'), inputTitle=get('poster-title'), claim=get('claim'), summary=get('summary'), summarySpeech=get('summary-speech');
 var speech=get('speech'), bridge=get('bridge'), output=get('export'), error=get('error'), roles=document.querySelectorAll('#roles input');
 var items=[], pos=0, lastPos=0, summaryData={bridge:'',mark:''};
@@ -225,16 +254,16 @@ function addHelp(dest, kind, getHeading){
   var add=btn(actions,'この一言をメモに足す',function(){
    var v=own.value.trim();if(!v)return;
    var after=dest.value.trim()?dest.value+'\n'+v:v;
-   if(after.length>dest.maxLength){feedback.textContent='今のメモを残すには、足したい一言を短くしてね。';return;}
+   if(after.length>dest.maxLength){appText(feedback,'今のメモを残すには、足したい一言を短くしてね。');return;}
    dest.value=after;dest.dispatchEvent(new Event('input',{bubbles:true}));closeHelp(false);dest.focus();
   });add.disabled=true;
   own.addEventListener('input',function(){add.disabled=!own.value.trim();});
   function select(i,focus){
-   var entry=opts[i];questionReason.textContent=entry[0];question.textContent=entry[1];answer.hidden=false;
+   var entry=opts[i];appText(questionReason,entry[0]);appText(question,entry[1]);answer.hidden=false;
    contextList.textContent='';contextList.hidden=true;
    if(finishing&&(i===1||i===2||i===4)){
     items.forEach(function(it,n){
-     if(it.name.value.trim())contextList.appendChild(mk('li','見出し '+(n+1)+'：'+it.name.value.trim()));
+     if(it.name.value.trim()){var line=mk('li','見出し '+(n+1)+'：');line.appendChild(document.createTextNode(it.name.value.trim()));contextList.appendChild(line);}
     });
     contextList.hidden=!contextList.children.length;
    }
@@ -252,12 +281,12 @@ function addHelp(dest, kind, getHeading){
    opts.forEach(function(entry,i){btn(grid,entry[0],function(){choose.hidden=true;select(i,true);});});
    btn(actions,'えらび直す',function(){answer.hidden=true;choose.hidden=false;t.focus();});
   }
-  btn(controls,'先生や友だちと考える',function(){feedback.textContent='「いっしょに考えて」と声をかけよう。今は書かずに、とじてもいいよ。';});
+  btn(controls,'先生や友だちと考える',function(){appText(feedback,'「いっしょに考えて」と声をかけよう。今は書かずに、とじてもいいよ。');});
   btn(controls,'とじて 自分で書く',function(){closeHelp(false);dest.focus();});
   (finishing?question:t).focus();
  });
 }
-function clearError(s){error.textContent=s||'';error.hidden=!s;}
+function clearError(s){appText(error,s||'');error.hidden=!s;}
 function show(p){
  if(p!==0)closeHelp(false);
  for(var n=0;n<3;n++){sections[n].hidden=p!==n;if(p===n)steps[n].setAttribute('aria-current','step');else steps[n].removeAttribute('aria-current');}
@@ -266,8 +295,8 @@ function show(p){
 function addItem(h,n){
  var i=items.length,box=mk('div');box.className='panel';
  var title=mk('h3','見出し '+(i+1));title.className='section-number';box.appendChild(title);
- var a=mk('input');a.className='heading-name-field';a.id='heading-'+i;a.maxLength=100;a.autocomplete='off';a.placeholder='ポスターの見出しをうつす';a.value=h||'';
- var b=mk('textarea');b.id='note-'+i;b.rows=2;b.maxLength=350;b.autocomplete='off';b.placeholder='ここでは何を話す？';b.value=n||'';
+ var a=mk('input');a.className='heading-name-field';a.id='heading-'+i;a.maxLength=100;a.autocomplete='off';a.placeholder='ポスターの みだしを うつす';a.value=h||'';
+ var b=mk('textarea');b.id='note-'+i;b.rows=2;b.maxLength=350;b.autocomplete='off';b.placeholder='ここでは なにを はなす？';b.value=n||'';
  function field(el,text){var d=mk('div'),label=mk('label',text);d.className='field';label.htmlFor=el.id;d.appendChild(label);d.appendChild(el);box.appendChild(d);}
  field(a,'見出し '+(i+1)+' の名前');field(b,'ここで話すこと（見出し '+(i+1)+'）');
  addHelp(b,'heading',function(){return a.value;});
@@ -277,7 +306,7 @@ function addItem(h,n){
  if(i>=2){
    var remove=mk('button','この見出しを消す');remove.type='button';remove.className='remove-heading';remove.id='remove-'+i;box.appendChild(remove);
    remove.addEventListener('click',function(){
-     if((a.value.trim()||b.value.trim()||data.bridge.trim())&&!window.confirm('この見出しのメモを消しますか？'))return;
+     if((a.value.trim()||b.value.trim()||data.bridge.trim())&&!window.confirm('この みだしの メモを けしますか？'))return;
      if(box.contains(openHelpLauncher))closeHelp(false);
      var at=items.indexOf(data);items.splice(at,1);headingBox.removeChild(box);renumber();changed();(items[at]||items[at-1]).name.focus();
    });
@@ -286,11 +315,11 @@ function addItem(h,n){
 }
 function renumber(){
  items.forEach(function(item,i){
-  item.box.querySelector('h3').textContent='見出し '+(i+1);
+  appText(item.box.querySelector('h3'),'見出し '+(i+1));
   var labs=item.box.querySelectorAll('label');
   item.name.id='heading-'+i;item.note.id='note-'+i;
-  labs[0].htmlFor=item.name.id;labs[0].textContent='見出し '+(i+1)+' の名前';
-  labs[1].htmlFor=item.note.id;labs[1].textContent='ここで話すこと（見出し '+(i+1)+'）';
+  labs[0].htmlFor=item.name.id;appText(labs[0],'見出し '+(i+1)+' の名前');
+  labs[1].htmlFor=item.note.id;appText(labs[1],'ここで話すこと（見出し '+(i+1)+'）');
   var rm=item.box.querySelector('.remove-heading');if(rm)rm.id='remove-'+i;
  });
  get('add').hidden=items.length>=4;
@@ -314,23 +343,23 @@ function active(){return items.filter(function(d){return d.name.value.trim();});
 function current(){return active()[pos]||summaryData;}
 function markButtons(){
  var d=current();get('keep').setAttribute('aria-pressed',String(d.mark==='ok'));get('revisit').setAttribute('aria-pressed',String(d.mark==='later'));
- get('scratch-feedback').textContent=d.mark==='ok'?'「このまま」とメモしたよ。':d.mark==='later'?'あとで見るところに入れたよ。':'';
+ appText(get('scratch-feedback'),d.mark==='ok'?'「このまま」とメモしたよ。':d.mark==='later'?'あとで見るところに入れたよ。':'');
 }
 function renderReview(){
  var list=active(),isSummary=pos>=list.length,d=current();
- get('progress').textContent='見直し '+(pos+1)+' / '+(list.length+1);
+ appText(get('progress'),'見直し '+(pos+1)+' / '+(list.length+1));
  get('compare-claim').textContent=claim.value.trim();
- get('compare-label').textContent=isSummary?'ポスターに書いたまとめ':'見出し '+(pos+1);
- get('compare-heading').textContent=isSummary?(summary.value.trim()||'まとめはまだ書いていないよ。'):d.name.value.trim();
- get('compare-note-label').textContent=isSummary?'まとめで話すこと':'ここで話すこと';
- get('compare-note').textContent=isSummary?(summarySpeech.value.trim()||'まとめで話すことは、まだ書いていないよ。'):(d.note.value.trim()||'ここで話すことはまだメモしていないよ。');
+ appText(get('compare-label'),isSummary?'ポスターに書いたまとめ':'見出し '+(pos+1));
+ appOwn(get('compare-heading'),isSummary?summary.value.trim():d.name.value.trim(),'まとめはまだ書いていないよ。');
+ appText(get('compare-note-label'),isSummary?'まとめで話すこと':'ここで話すこと');
+ appOwn(get('compare-note'),isSummary?summarySpeech.value.trim():d.note.value.trim(),isSummary?'まとめで話すことは、まだ書いていないよ。':'ここで話すことはまだメモしていないよ。');
  get('roles').hidden=isSummary;
  get('compare-note-label').hidden=false;
  get('prompt-title').hidden=!isSummary&&!d.role;
  for(var i=0;i<roles.length;i++)roles[i].checked=roles[i].value===d.role;
- get('prompt').textContent=isSummary?'はじめに伝えたかったことは、さいごのまとめにも書けているかな？':(prompts[d.role]||prompts.none);
+ appText(get('prompt'),isSummary?'はじめに伝えたかったことは、さいごのまとめにも書けているかな？':(prompts[d.role]||prompts.none));
  bridge.value=d.bridge;
- get('next').textContent=isSummary?'Wordへうつす →':'次へ →';
+ appText(get('next'),isSummary?'Wordへうつす →':'次へ →');
  get('previous').hidden=pos===0;
  markButtons();
 }
@@ -345,32 +374,33 @@ function exportDraft(){
   if(d.note.value.trim())line+='\n'+d.note.value.trim();
   if(d.bridge.trim())line+='\n［つながりメモ］'+d.bridge.trim();
   lines.push(line);
-  if(d.mark==='later')missing.push('見出し '+(i+1)+'「'+d.name.value.trim()+'」');
+  if(d.mark==='later')missing.push(['見出し '+(i+1)+'「',d.name.value.trim(),'」']);
  });
  lines.push('【まとめ】'+(summary.value.trim()?'\n［ポスターに書いたまとめ］\n'+summary.value.trim():'')+(summarySpeech.value.trim()?'\n［まとめで話すこと］\n'+summarySpeech.value.trim():'')+(summaryData.bridge.trim()?'\n［さいごのメモ］'+summaryData.bridge.trim():''));
- if(!summarySpeech.value.trim()||summaryData.mark==='later')missing.push('まとめ');
+ if(!summarySpeech.value.trim()||summaryData.mark==='later')missing.push(['まとめ','','']);
  output.value=lines.join('\n\n');
  showPaste('');
- get('revisit-list').textContent=missing.length?'あとでたしかめるところ：'+missing.join('、'):'';
+ var revisitList=get('revisit-list');appText(revisitList,missing.length?'あとでたしかめるところ：':'');
+ missing.forEach(function(parts,i){revisitList.appendChild(rubyText((i?'、':'')+parts[0]));revisitList.appendChild(document.createTextNode(parts[1]+parts[2]));});
  get('revisit-list').hidden=!missing.length;
- get('copy-status').textContent='コピーできないときは、メモを長おしして「すべてを選択」→「コピー」。';
+ appText(get('copy-status'),'コピーできないときは、メモを長おしして「すべてを選択」→「コピー」。');
  show(2);
 }
 function renderLength(){
  var n=Array.from(speech.value.replace(/\s/g,'')).length;
  var count=n.toLocaleString('ja-JP')+'字';
  if(n>0&&n<800)count+='（800字の目安まで あと'+(800-n)+'字）';
- get('speech-count').textContent=count;
+ appText(get('speech-count'),count);
  var advice=n===0?'原稿を入れると、今の字数が出るよ。':
     n<700?'伝えたいことが、聞く人に伝わるように、説明を足せる場所をさがそう。':
     n<800?'目安のはんいに入ったよ。伝わりにくいところがあれば、一言だけ足そう。':
     n<=900?'目安のはんいに入ったよ。声に出して時間を計ろう。':
     'まず、声に出して時間を計ろう。長すぎたら、同じ話をくり返しているところから見直そう。';
- if(get('speech-advice').textContent!==advice)get('speech-advice').textContent=advice;
+ var adviceNode=get('speech-advice');if(adviceNode.getAttribute('data-last')!==advice){appText(adviceNode,advice);adviceNode.setAttribute('data-last',advice);}
  get('add-hints').hidden=!(n>0&&n<800);
 }
 function showPaste(message){
- var status=get('paste-status');status.textContent=message;status.hidden=!message;
+ var status=get('paste-status');appText(status,message);status.hidden=!message;
 }
 speech.addEventListener('input',function(){showPaste('');renderLength();changed();});
 get('paste-memo').addEventListener('click',function(){
@@ -384,9 +414,9 @@ get('paste-memo').addEventListener('click',function(){
 });
 function manual(){
  output.focus();output.select();output.setSelectionRange(0,output.value.length);
- get('copy-status').textContent='自動でコピーできないときは、メモを長おしして「すべてを選択」→「コピー」。';
+ appText(get('copy-status'),'自動でコピーできないときは、メモを長おしして「すべてを選択」→「コピー」。');
 }
-for(var i=0;i<roles.length;i++)roles[i].addEventListener('change',function(){current().role=this.value;get('prompt-title').hidden=false;get('prompt').textContent=prompts[this.value];changed();});
+for(var i=0;i<roles.length;i++)roles[i].addEventListener('change',function(){current().role=this.value;get('prompt-title').hidden=false;appText(get('prompt'),prompts[this.value]);changed();});
 bridge.addEventListener('input',function(){current().bridge=bridge.value;changed();});
 claim.addEventListener('input',function(){summaryData.mark='';items.forEach(function(d){d.mark='';});changed();});
 [summary,summarySpeech].forEach(function(el){el.addEventListener('input',function(){summaryData.mark='';changed();});});
@@ -402,12 +432,12 @@ function edit(){lastPos=pos;clearError('');show(0);}
 get('edit').addEventListener('click',edit);
 get('edit-again').addEventListener('click',edit);
 get('copy').addEventListener('click',function(){
- if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){get('copy-status').textContent='コピーしたよ。Wordで「はりつけ」をえらぼう。';},manual);}else manual();
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){appText(get('copy-status'),'コピーしたよ。Wordで「はりつけ」をえらぼう。');},manual);}else manual();
 });
 var storageKey='nakano.poster.drafts.v1', settingKey='nakano.poster.autosave.v1';
 var draftId='', dirty=false, saveTimer=0;
 var panel=get('history'), listBox=get('history-list'), saveStatus=get('save-status'), auto=get('auto-save');
-function say(s){saveStatus.textContent=s;get('speech-save-status').textContent=s;}
+function say(s){appText(saveStatus,s);appText(get('speech-save-status'),s);}
 function readDrafts(){
  var raw=window.localStorage.getItem(storageKey);
  if(!raw)return [];
@@ -472,7 +502,7 @@ function closeHistory(){
 }
 function deleteSaved(id){
  var all=id===null;
- if(!window.confirm(all?'この端末の保存済みメモをすべて消しますか？':'この保存済みメモを消しますか？'))return;
+ if(!window.confirm(all?'この たんまつに ほぞんした メモを すべて けしますか？':'この ほぞんした メモを けしますか？'))return;
  try{
    if(all)window.localStorage.removeItem(storageKey);
    else window.localStorage.setItem(storageKey,JSON.stringify(readDrafts().filter(function(d){return d.id!==id;})));
@@ -492,13 +522,13 @@ function renderHistory(){
      var rec=mk('li'), f=d.fields, open=mk('button'), remove=mk('button','消す');
      open.type='button';remove.type='button';
      var caption=(shortText(f.title,100).trim()||shortText(f.claim,90).trim()||'題名なしのメモ');
-     open.appendChild(mk('strong',caption));
+     var title=mk('strong');if(shortText(f.title,100).trim()||shortText(f.claim,90).trim())title.textContent=caption;else appText(title,caption);open.appendChild(title);
      open.appendChild(mk('small',new Date(d.updated).toLocaleString('ja-JP')));
      remove.setAttribute('aria-label',caption+'を履歴から消す');
      open.addEventListener('click',function(){
        if(dirty&&filled()){
          flush(false);
-         if(dirty&&!window.confirm('今のメモは保存されていません。別のメモを開きますか？'))return;
+         if(dirty&&!window.confirm('いまの メモは ほぞんされていません。べつの メモを ひらきますか？'))return;
        }
        try{var latest=readDrafts().find(function(x){return x.id===d.id;});if(latest)fillSaved(latest);else renderHistory();}
        catch(e){say('履歴を開けませんでした。');}
@@ -514,7 +544,7 @@ function renderHistory(){
 function replaceOkay(){
  flush(false);
  if(!filled())return true;
- return window.confirm(dirty?'保存していない内容が消えます。画面のメモを全部消しますか？':'画面のメモを全部消しますか？ 保存したメモは残ります。');
+ return window.confirm(dirty?'ほぞんしていない メモが きえます。がめんの メモを ぜんぶ けしますか？':'がめんの メモを ぜんぶ けしますか？ ほぞんした メモは のこります。');
 }
 try{
  var storage=window.localStorage;
@@ -542,6 +572,7 @@ auto.addEventListener('change',function(){
 window.addEventListener('pagehide',function(){flush(true);});
 document.addEventListener('visibilitychange',function(){if(document.hidden)flush(true);});
 
+rubyInitialLabels();
 addHelp(claim,'claim');addHelp(summarySpeech,'summary');
 resetData();
 })();
