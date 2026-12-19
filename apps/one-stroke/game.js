@@ -16,7 +16,18 @@ let game=null, session=null, prog=[], selected=-1, failure=-1, running=false, ru
 let actx=null, melodyTimer=0, music=null;
 function unlock(){if(!records.se&&!records.bgm)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch{}}
 function tone(notes,vol=.035,sound='sine'){if(!actx||actx.state!=='running'||document.hidden)return;let t=actx.currentTime;for(const [f,sec] of notes){const o=actx.createOscillator(),a=actx.createGain();o.type=sound;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+sec);o.connect(a).connect(actx.destination);o.start(t);o.stop(t+sec+.02);t+=sec;}}
-function sound(kind){if(!records.se)return;const cues={step:[[430,.07]],undo:[[300,.08]],invalid:[[145,.1]],clear:[[523,.1],[659,.1],[784,.2]],new:[[659,.09],[784,.09],[1047,.22]],end:[[392,.12],[523,.12],[659,.21]]};tone(cues[kind]||cues.step)}
+// Same placement effect as triangle-puzzle/play.js: tone(290,0,.065,.045).
+function placementSound(){
+ if(!actx||actx.state!=='running'||document.hidden)return;
+ try {
+  const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  o.type='sine';o.frequency.value=290;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.065);
+  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.080);
+  o.onended=()=>{o.disconnect();g.disconnect()};
+ }catch{}
+}
+function sound(kind){if(!records.se)return;if(kind==='step'){placementSound();return;}const cues={undo:[[300,.08]],invalid:[[145,.1]],clear:[[523,.1],[659,.1],[784,.2]],new:[[659,.09],[784,.09],[1047,.22]],end:[[392,.12],[523,.12],[659,.21]]};if(cues[kind])tone(cues[kind])}
 function audioButtons(){
  $('bgm').textContent='BGM：'+(records.bgm?'オン':'オフ');$('bgm').setAttribute('aria-pressed',records.bgm);
  $('se').lastChild.textContent='：'+(records.se?'オン':'オフ');$('se').setAttribute('aria-pressed',records.se);
@@ -26,7 +37,7 @@ function musicToggle(){
  if(records.bgm&&!document.hidden){music.play().catch(()=>{clearInterval(melodyTimer);let i=0;function note(){const m=[262,330,392,330,294,349,392,0,330,392,440,392,294,349,262,0];const n=m[i++%m.length];if(n)tone([[n,.19]],.018);}note();melodyTimer=setInterval(note,280)})}
  else{music.pause();clearInterval(melodyTimer)}
 }
-$('bgm').onclick=()=>{records.bgm=!records.bgm;unlock();audioButtons();musicToggle()};$('se').onclick=()=>{records.se=!records.se;unlock();audioButtons();sound('step')};
+$('bgm').onclick=()=>{records.bgm=!records.bgm;unlock();audioButtons();musicToggle()};$('se').onclick=()=>{records.se=!records.se;unlock();audioButtons();if(records.se&&actx)actx.resume().then(()=>sound('step')).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(music)musicToggle()});
 function screen(id){for(const s of ['home','picker','setup','online','game','finish'])$(s).hidden=s!==id;window.scrollTo(0,0)}
 function stop(){runToken++;running=false;drag=null;game=null;session=null}
@@ -50,7 +61,7 @@ function openLevel(id){
  $('course').textContent='コース '+id+' ・ '+level.n+'×'+level.n;
  $('coding').hidden=session.mode!=='program';$('direct').hidden=session.mode==='program';
  board.setAttribute('viewBox','0 0 '+level.n*100+' '+level.n*100);
- $('status').textContent=session.mode==='program'?'矢印を入力してみよう。':session.startAt>performance.now()?'まもなくスタート！':'▶ からゴールまでなぞろう。';
+ $('status').textContent=session.mode==='program'?'矢印を入力してみよう。':session.startAt>performance.now()?'まもなくスタート！':'S の旗からゴールまでなぞろう。';
  if(session.mode==='program')renderQueue();
  draw();screen('game');tick();
 }
@@ -59,10 +70,16 @@ function draw(){
  const {l,path}=game, {n}=l, visited=new Set(path), frag=document.createDocumentFragment(), pos=path[path.length-1];
  for(let i=0;i<n*n;i++){
  const [x,y]=xy(i,n), blocked=l.b.includes(i);
- frag.append(svg('rect',{x:x*100+3,y:y*100+3,width:94,height:94,rx:14,fill:blocked?'#445974':visited.has(i)?'#c5eee7':i===l.g?'#fde6ae':'#fff',stroke:blocked?'#445974':'#a9c1ca','stroke-width':2,'data-cell':i}));
+ frag.append(svg('rect',{x:x*100+3,y:y*100+3,width:94,height:94,rx:14,fill:blocked?'#101419':visited.has(i)?'#c5eee7':i===l.g?'#fde6ae':'#fff',stroke:blocked?'#101419':'#a9c1ca','stroke-width':2,'data-cell':i}));
  }
  if(path.length>1)frag.append(svg('polyline',{points:path.map(i=>{const [x,y]=xy(i,n);return (x*100+50)+','+(y*100+50)}).join(' '),fill:'none',stroke:'#19767b','stroke-width':17,'stroke-linecap':'round','stroke-linejoin':'round'}));
- for(const i of [l.s,l.g,...l.b]){const [x,y]=xy(i,n),t=svg('text',{x:x*100+50,y:y*100+64,fill:l.b.includes(i)?'#e8edf3':'#153c53','text-anchor':'middle','font-size':41,'font-weight':800,'pointer-events':'none'});t.textContent=i===l.s?'▶':i===l.g?'★':'■';frag.append(t)}
+ const [sx,sy]=xy(l.s,n),flag=svg('g',{transform:'translate('+(sx*100)+' '+(sy*100)+')','pointer-events':'none','data-start-flag':''});
+ flag.append(svg('path',{d:'M28 80V22',fill:'none',stroke:'#153846','stroke-width':5,'stroke-linecap':'round'}),svg('path',{d:'M30 23H77V59H30Z',fill:'#12645f',stroke:'#153846','stroke-width':2,'stroke-linejoin':'round'}));
+ const letter=svg('text',{x:53,y:51,'text-anchor':'middle','font-size':28,'font-weight':900,fill:'#fff'});letter.textContent='S';flag.append(letter);frag.append(flag);
+ for(const i of [l.g,...l.b]){
+  const [x,y]=xy(i,n), wall=l.b.includes(i),t=svg('text',{x:x*100+50,y:y*100+64,fill:wall?'#a5aeb9':'#153c53','text-anchor':'middle','font-size':wall?38:41,'font-weight':800,'pointer-events':'none'});
+  t.textContent=wall?'×':'★';frag.append(t);
+ }
  const [x,y]=xy(pos,n);frag.append(svg('circle',{cx:x*100+50,cy:y*100+50,r:pos===l.s||pos===l.g?38:22,fill:pos===l.s||pos===l.g?'none':'#fff',stroke:'#124d5d','stroke-width':6}));
  board.replaceChildren(frag);
  $('count').textContent=path.length+' / '+remain(l)+' マス';
@@ -112,7 +129,7 @@ function renderQueue(){
 function command(d){
  if(!mayPlay()||running)return;
  if(selected>=0){prog[selected]=d;selected=-1}else if(prog.length<60)prog.push(d);
- failure=-1;renderQueue();sound('step')
+ failure=-1;renderQueue()
 }
 document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>command(b.dataset.dir));
 $('pop').onclick=()=>{if(!mayPlay()||running||!prog.length)return;prog.splice(selected>=0?selected:prog.length-1,1);failure=selected=-1;renderQueue();sound('undo')};
@@ -164,7 +181,7 @@ function tick(){
  if(!game||!session||$('game').hidden)return;
  const now=performance.now(),s=session;
  if(s.startAt>now){$('clock').textContent='開始まで '+Math.ceil((s.startAt-now)/1000)+'秒';return}
- if($('status').textContent==='まもなくスタート！')present('▶ からなぞろう。');
+ if($('status').textContent==='まもなくスタート！')present('S の旗からなぞろう。');
  if(Number.isFinite(s.expires)){
  const left=Math.max(0,s.expires-now);$('clock').textContent='残り '+Math.ceil(left/1000)+'秒';
  if(left<=0){if(s.mode==='speed')speedFinish();else{game.locked=true;present('タイムアップ。結果を待っています…')}}

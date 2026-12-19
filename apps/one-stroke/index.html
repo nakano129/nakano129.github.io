@@ -5,17 +5,17 @@
 <section id="home"><p class="tag">NAKANO LAB. / PUZZLE</p><h1><ruby>一筆書<rt>ひとふでが</rt></ruby>き<br>チャレンジ</h1><p class="lead">すべてのマスを一度ずつ通って、ゴール！</p>
 <div class="meter"><strong id="total"></strong><progress id="meter" max="80" value="0"></progress><span id="rate"></span></div>
 <div class="mode-grid"><button id="slow"><strong>じっくり</strong><span>80コースにチャレンジ</span></button><button id="speed"><strong>スピード</strong><span>時間内にいくつクリア？</span></button><button id="program"><strong>プログラミング</strong><span>矢印をならべて、動かそう</span></button><button id="versus"><strong>オンライン<ruby>対戦<rt>たいせん</rt></ruby></strong><span>部屋番号でふたり対戦</span></button></div>
-<details><summary>あそびかた</summary><p>▶ スタートから上下左右になぞろう。■ かべと、もう通ったマスは通れません。指をはなしても、線の先から続けられます。線の一つ前に指を戻すと、一つ取り消せます。</p></details></section>
+<details><summary>あそびかた</summary><p>「S」の旗から上下左右になぞろう。黒いかべと、もう通ったマスは通れません。指をはなしても、線の先から続けられます。線の一つ前に指を戻すと、一つ取り消せます。</p></details></section>
 <section id="picker" hidden><div class="bar"><button data-home>← もどる</button><h2 id="picker-title"></h2></div><div id="groups"></div></section>
 <section id="setup" hidden><div class="bar"><button data-home>← もどる</button><h2>スピードモード</h2></div><div class="panel"><label>時間 <select id="seconds"><option>30</option><option selected>60</option><option>120</option></select> 秒</label><label><ruby>難<rt>むずか</rt></ruby>しさ <select id="difficulty"><option value="easy">やさしい</option><option value="normal">ふつう</option><option value="hard">むずかしい</option><option value="all">ぜんぶ</option></select></label><p id="speed-best"></p><button id="go-speed" class="primary">スタート</button></div></section>
 <section id="online" hidden></section>
 <section id="game" hidden><div class="bar"><button id="go-back">← もどる</button><h2 id="course"></h2><strong id="clock"></strong></div><div class="arena">
 <div id="playing"><div class="board-wrap"><svg id="board" role="img" aria-label="ゲーム盤。キーボードの矢印でも進めます。"></svg></div><div class="game-info"><span id="count"></span><span id="streak"></span></div></div>
-<div class="control"><p id="legend"><b>▶</b> スタート　<b>★</b> ゴール　<b>■</b> かべ</p><p id="status" role="status"></p>
+<div class="control"><p id="legend"><b>Sの旗</b> スタート　<b>★</b> ゴール　<b style="color:#101419">■</b> かべ</p><p id="status" role="status"></p>
 <div id="direct" class="actions"><button id="undo">一つ戻す</button><button id="reset">最初から</button></div>
 <div id="coding" hidden><p><ruby>矢印<rt>やじるし</rt></ruby>をならべよう。ならべた矢印をタップすると、その場所を直せます。</p><div id="queue" aria-label="命令の順番"></div><div class="actions" id="dirs"><button data-dir="U" aria-label="上">↑</button><button data-dir="D" aria-label="下">↓</button><button data-dir="L" aria-label="左">←</button><button data-dir="R" aria-label="右">→</button></div><div class="actions"><button id="pop">一つ戻す</button><button id="erase">全部消す</button><button id="run" class="primary"><ruby>実行<rt>じっこう</rt></ruby>する</button></div><label><ruby>実行速度<rt>じっこうそくど</rt></ruby> <select id="rate-select"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select></label></div>
 </div></div></section>
 <section id="finish" hidden class="panel" aria-live="polite"><p class="tag" id="badge"></p><h2 id="result-title"></h2><p id="result-details"></p><div class="actions"><button id="next" class="primary"></button><button id="retry">もう一度</button><button id="leave">もどる</button></div></section>
-</main><footer>一筆書きチャレンジ Ver.1.0</footer>
-<script src="levels.js?v=1"></script><script src="../net-common/peerjs.min.js"></script><script src="online.js?v=2"></script><script src="game.js?v=1"></script>
+</main><footer>一筆書きチャレンジ Ver.1.0.1</footer>
+<script src="levels.js?v=1"></script><script src="../net-common/peerjs.min.js"></script><script src="online.js?v=2"></script><script src="game.js?v=1.0.1"></script>
 </body></html>
