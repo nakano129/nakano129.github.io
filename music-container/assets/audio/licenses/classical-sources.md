@@ -2,6 +2,8 @@
  
 公開試聴版のBGMは、下記試作WAVから音質を変えずFLACへ圧縮したものです。効果音はWAV。
 
+**最大8声版**：公開版の3曲は、主旋律1声＋独自伴奏7声。各曲とも異なる8つの音高が同時に鳴る区間を計測で確認。元の旋律、曲の長さ、ピーク音量（約 −12 dBFS）は維持。市販録音や追加の第三者素材は未使用。下のWAV計測は初回試作版。
+
 | ファイル名（同梱はWAV） | 原曲・作曲者 | 時代・用途 | 歴史資料 |
 |---|---|---|---|
 | mozart-k525 | アイネ・クライネ・ナハトムジーク K.525 第1楽章、W. A. モーツァルト（1791年没） | 1787年・古典派。弦楽合奏の明るい主題。タイトル | [自筆譜（1787年、IMSLP #562645、Public Domain 表示）](https://imslp.org/wiki/Eine_kleine_Nachtmusik,_K.525_(Mozart,_Wolfgang_Amadeus))、[モーツァルテウム作品目録](https://kv.mozarteum.at/en/work/eine-kleine-nachtmusik-a-little-night-music-6049) |

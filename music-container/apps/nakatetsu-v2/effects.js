@@ -8,9 +8,9 @@
   let speed='1',shown=null;
   const bg=el('bgm-sound'), bgvol=el('bgm-volume'), svol=el('fx-volume');
   const tracks={
-    title:{path:'bgm/mozart-k525.flac',title:'アイネ・クライネ・ナハトムジーク 第1楽章',author:'モーツァルト',era:'1787年・古典派',description:'弦楽器のためのセレナード。元気な出だしが聞きどころです。'},
-    travel:{path:'bgm/vivaldi-rv269.flac',title:'四季「春」第1楽章',author:'ヴィヴァルディ',era:'18世紀前半・バロック',description:'春の風景をえがいたヴァイオリン協奏曲です。'},
-    results:{path:'bgm/beethoven-ode.flac',title:'歓喜の歌（交響曲第9番 第4楽章）',author:'ベートーヴェン',era:'1824年初演・古典派からロマン派へ',description:'歌声も加わる交響曲の最後の楽章に登場する旋律です。'}
+    title:{path:'bgm/mozart-k525-8voice.flac',title:'アイネ・クライネ・ナハトムジーク 第1楽章',author:'モーツァルト',era:'1787年・古典派',description:'弦楽器のためのセレナード。元気な出だしが聞きどころです。'},
+    travel:{path:'bgm/vivaldi-rv269-8voice.flac',title:'四季「春」第1楽章',author:'ヴィヴァルディ',era:'18世紀前半・バロック',description:'春の風景をえがいたヴァイオリン協奏曲です。'},
+    results:{path:'bgm/beethoven-ode-8voice.flac',title:'歓喜の歌（交響曲第9番 第4楽章）',author:'ベートーヴェン',era:'1824年初演・古典派からロマン派へ',description:'歌声も加わる交響曲の最後の楽章に登場する旋律です。'}
   };
   const audio=window.NakanoAudio.create({id:'fox-west-pilot',base:new URL('../../assets/audio/',document.baseURI),bgm:false,tracks,
     effects:{roll:'se/dice-roll.wav',result:'se/dice-result.wav',arrival:'se/arrival.wav',plus:'se/plus.wav',purchase:'fanfare/purchase.wav',get:'se/card-get.wav',card:'se/card-use.wav',results:'se/finish.wav'}

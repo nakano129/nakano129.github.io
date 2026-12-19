@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<header><div><p>NAKANO LAB.</p><h1>Music Container</h1><p>クラシックBGMとオリジナル効果音の試聴室</p></div></header>
+<header><div><p>NAKANO LAB.</p><h1>Music Container</h1><p>クラシックBGM（最大8音）とオリジナル効果音の試聴室</p></div></header>
 <main>
 <p class="hint">音量を小さめにしてから「試聴する」を押してください。自動では音は鳴りません。BGMはくり返し、効果音は1回だけ鳴ります。</p>
 <div class="bar"><button id="stop" type="button">音を止める</button><label>音量 <input id="volume" type="range" min="0" max="100" value="25"></label><span role="status" id="status">停止中</span></div>
@@ -18,7 +18,7 @@
 <h2>オリジナル効果音</h2><div class="grid" id="se"></div>
 <footer>Safariでスライダーが反映されない場合は、端末側で音量を調整してください。<br>出典・素材の利用条件は同梱の <code>assets/audio/licenses/</code> をご覧ください。</footer>
 </main>
-<script src="assets/audio/catalog.js"></script>
+<script src="assets/audio/catalog.js?v=8voice"></script>
 <script>
 (function(){
 var player = new Audio(), active=null, token=0;
