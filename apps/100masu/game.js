@@ -84,16 +84,35 @@ function buildTable(board,mode){
 function start(mode){
  clearInterval(timer);
  const board=makeBoard(mode);
- g={mode,problems:board.problems,cells:buildTable(board,mode),i:0,score:0,started:performance.now(),errors:[],locked:false};
+ g={mode,problems:board.problems,cells:buildTable(board,mode),i:0,answers:Array(COUNT).fill(null),choiceSets:Array(COUNT),started:performance.now(),readyAt:null};
  $('play-title').textContent=MODES[mode].name;$('clock').textContent=fmt(0);
- screen('play','play-title');question();timer=setInterval(()=>{if(g)$('clock').textContent=fmt(performance.now()-g.started);},120);
+ screen('play','play-title');question();timer=setInterval(()=>{if(g)$('clock').textContent=fmt((g.readyAt===null?performance.now():g.readyAt)-g.started);},120);
 }
-function question(){
- const mode=MODES[g.mode],p=g.problems[g.i];
- g.cells[g.i].classList.add('active');g.cells[g.i].setAttribute('aria-current','step');
+function paintCell(pos){
+ if(pos<0||pos>=COUNT)return;
+ const cell=g.cells[pos], answer=g.answers[pos], current=pos===g.i;
+ cell.classList.toggle('answered',answer!==null);
+ cell.classList.toggle('active',current);
+ if(current)cell.setAttribute('aria-current','step');else cell.removeAttribute('aria-current');
+ cell.textContent=answer===null?'\u00a0':answer;
+}
+function question(previous=-1){
+ const mode=MODES[g.mode], p=g.problems[g.i], ready=g.i===COUNT;
+ paintCell(previous);paintCell(g.i);
+ $('step-back').disabled=g.i===0;$('submit-course').hidden=!ready;
+ $('choose-hint').hidden=ready;$('confirm-hint').hidden=!ready;
+ $('prompt-label').textContent=ready?'答えを出す前に':g.answers[g.i]===null?'答えをえらぼう':'えらび直せます';
+ $('expression').classList.toggle('ready',ready);
+ $('choices').hidden=ready;
+ if(ready){
+  $('progress').textContent=COUNT+' / '+COUNT+' 問 入力済み';
+  $('expression').textContent='50問、答えを入れました！';
+  $('clock').textContent=fmt(g.readyAt-g.started);
+  $('submit-course').focus({preventScroll:true});return;
+ }
  $('progress').textContent=(g.i+1)+' / '+COUNT+' 問';
  $('expression').textContent=p.a+' '+mode.symbol+' '+p.b+' ＝ ？';
- g.options=makeChoices(g.mode,p);
+ const options=g.choiceSets[g.i]||(g.choiceSets[g.i]=makeChoices(g.mode,p));
  const list=$('choices');
  if(!list.children.length){
   for(let i=0;i<3;i++){
@@ -102,19 +121,32 @@ function question(){
    b.addEventListener('click',()=>choose(i));list.append(b);
   }
  }
- g.options.forEach((value,i)=>{const b=list.children[i];b.lastElementChild.textContent=value;b.setAttribute('aria-label','選択肢'+(i+1)+'、答え '+value);});
+ options.forEach((value,i)=>{const button=list.children[i];button.lastElementChild.textContent=value;button.setAttribute('aria-label','選択肢'+(i+1)+'、答え '+value);button.setAttribute('aria-pressed',String(g.answers[g.i]===value));});
+}
+function back(){
+ if(!g||g.i===0)return;
+ const previous=g.i--;
+ g.readyAt=null;
+ question(previous);
+ if($('step-back').disabled)$('play-title').focus({preventScroll:true});
 }
 function choose(i){
- if(!g||g.locked||i<0||i>2)return;
- const q=g.problems[g.i],guess=g.options[i],cell=g.cells[g.i];
- cell.className='answered';cell.removeAttribute('aria-current');cell.textContent=guess;
- if(guess===q.answer)g.score++;
- else g.errors.push({index:g.i+1,question:q.a+' '+MODES[g.mode].symbol+' '+q.b,guess,answer:q.answer});
- if(++g.i===COUNT)finish();else question();
+ if(!g||g.i>=COUNT||i<0||i>2)return;
+ const previous=g.i;
+ g.answers[previous]=g.choiceSets[previous][i];
+ if(++g.i===COUNT)g.readyAt=performance.now();
+ question(previous);
 }
 function finish(){
- const {mode,score,errors,started}=g,ms=Math.round(performance.now()-started);
- g.locked=true;clearInterval(timer);g=null;last={mode,score,ms,errors};
+ if(!g||g.i!==COUNT||g.readyAt===null)return;
+ const {mode,answers,problems,readyAt,started}=g,ms=Math.round(readyAt-started);
+ let score=0;
+ const errors=[];
+ problems.forEach((q,i)=>{
+  if(answers[i]===q.answer)score++;
+  else errors.push({index:i+1,question:q.a+' '+MODES[mode].symbol+' '+q.b,guess:answers[i],answer:q.answer});
+ });
+ clearInterval(timer);g=null;last={mode,score,ms,errors};
  data.results[mode]={score,ms};
  if(score===COUNT&&(data.best[mode]===undefined||ms<data.best[mode]))data.best[mode]=ms;
  save();
@@ -139,6 +171,7 @@ function teacher(){
  for(const k of KEYS){const li=document.createElement('li');li.textContent=MODES[k].name+' '+data.results[k].score+'/50';$('teacher-courses').append(li);}
  $('last-result').hidden=!last;screen('teacher','teacher-title');
 }
+$('step-back').onclick=back;$('submit-course').onclick=finish;
 $('cancel').onclick=()=>{if(g&&confirm('このコースを中断しますか？ 今のコースの途中結果は記録しません。')){clearInterval(timer);g=null;home();}};
 $('new-lesson').onclick=()=>{if(confirm('今回の4コースの記録を消しますか？ 全問正解ベストは残ります。')){data.results={};last=null;save();home();}};
 $('show-teacher').onclick=teacher;$('teacher-home').onclick=home;$('result-home').onclick=home;
