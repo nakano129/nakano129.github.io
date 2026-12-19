@@ -74,6 +74,10 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
 .help-card h4{font-size:20px;margin:0 0 8px}
 .help-card .help-topic{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:9px}
 .help-card .help-actions{margin-top:9px}
+.help-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px;margin:8px 0 12px}
+.help-choices button{margin:0;text-align:left;font-size:15px;padding:7px 9px;min-height:44px}
+.help-card details{margin:8px 0}.help-card details summary{cursor:pointer;min-height:44px;display:list-item;padding:8px 0}
+.help-headings{margin:0 0 10px;padding-left:22px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -94,7 +98,10 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
   </div>
   <div id="headings" class="sheet"></div>
   <div class="row"><button type="button" id="add">＋ 見出しを足す</button></div>
-  <div class="panel"><label for="summary">7. まとめ</label><textarea id="summary" rows="2" maxlength="350" autocomplete="off" placeholder="あなたがみんなに伝えたかったことは？"></textarea></div>
+  <div class="panel"><h3>7. まとめ</h3>
+   <div class="field"><label for="summary">ポスターに書いたまとめ</label><textarea id="summary" rows="2" maxlength="350" autocomplete="off" placeholder="ポスターに書いてあることをうつそう"></textarea></div>
+   <div><label for="summary-speech">まとめで話すこと</label><textarea id="summary-speech" rows="2" maxlength="350" autocomplete="off" placeholder="あなたがみんなに伝えたかったことは？"></textarea></div>
+  </div>
   <button type="button" class="primary" id="check">つながりを見る →</button>
 <div class="row" id="memo-actions"><button type="button" id="reset">全部消す</button><button type="button" id="save">保存する</button><button type="button" id="history-toggle" aria-expanded="false" aria-controls="history">保存したメモ</button></div>
 <p id="save-status" class="small save-caption" role="status"></p>
@@ -159,13 +166,13 @@ footer{padding-top:13px!important;padding-bottom:20px!important;color:#3b576a;fo
 </div>
 </section>
 </main>
-<footer class="wrap">小学校3年生向け ／ 発表の組み立てコーチ Ver.0.3.3</footer>
+<footer class="wrap">小学校3年生向け ／ 発表の組み立てコーチ Ver.0.3.4</footer>
 <script>
 (function(){
 'use strict';
 var get=function(id){return document.getElementById(id);};
 var mk=function(tag,txt){var e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
-var headingBox=get('headings'), inputTitle=get('poster-title'), claim=get('claim'), summary=get('summary');
+var headingBox=get('headings'), inputTitle=get('poster-title'), claim=get('claim'), summary=get('summary'), summarySpeech=get('summary-speech');
 var speech=get('speech'), bridge=get('bridge'), output=get('export'), error=get('error'), roles=document.querySelectorAll('#roles input');
 var items=[], pos=0, lastPos=0, summaryData={bridge:'',mark:''};
 var steps=document.querySelectorAll('[data-step]'), sections=document.querySelectorAll('[data-section]');
@@ -179,16 +186,8 @@ var openHelpLauncher=null, closeCurrentHelp=null, helpSerial=0;
 function closeHelp(restore){
  if(closeCurrentHelp)closeCurrentHelp(restore);
 }
-function helpQuestions(context){
- var book=/絵本|本|物語|作品|読書/.test(context);
- return [
-  ['自分で見た','何を見た？ 人や物の名前を、一つだけ。','それのどこを、友だちに見せたい？'],
-  ['本や資料で読んだ',book?'読んだ本やお話の名前を、一つだけ。':'何を読んだ？ 本や資料の名前を、一つだけ。','そこに書いてあったことで、友だちに話したいことを一つ。'],
-  ['人に聞いた','だれに聞いた？ 「先生」など、一言でいいよ。','その人の話の中で、友だちに伝えたいことを一つ。'],
-  ['自分でやった','自分で何をした？ 一つだけ。','やってみて、友だちに話したいことは何かな？']
- ];
-}
-function addHelp(dest, getContext){
+var HELP={"claim":[["知らなかったことが分かったから","何が分かった？ 友だちにも知ってほしいことを一つ。"],["びっくりしたことがあったから","何にびっくりした？ 一つだけ教えて。"],["おもしろいと思ったから","どこがおもしろかった？ 一つだけ教えて。"],["自分でやってみて、心にのこったから","何をしたときのことが、いちばん心にのこった？"],["前と考えが変わったから","前はどう思っていた？ 今はどう思う？"],["大切にしたいと思ったから","何を大切にしたい？ 一つだけ教えて。"],["みんなにも見たり、やってみたりしてほしいから","何を見たり、やったりしてほしい？"],["みんなにもいっしょに考えてほしいから","何について、いっしょに考えてほしい？"]],"heading":[["先に知ってほしいから","はじめに、何を知っておくと、この発表が分かりやすい？"],["いちばん伝えたいことの理由になるから","この見出しのどの話が、その理由になる？"],["そう思った出来事を話したいから","どんな出来事があって、そう思った？"],["調べて分かったことを知らせたいから","調べて何が分かった？ 一つだけ教えて。"],["例を使って分かりやすくしたいから","どんな例を出すと、友だちに分かりやすい？"],["二つのもののちがいを伝えたいから","何と何がちがうの？"],["前と今で何が変わったかを伝えたいから","前と今で、何が変わった？"],["自分がこれからどうしたいかを話したいから","これから、何をしたい？"]],"summary":[["最初とそろえる","ポスターのまとめには、最初に伝えたかったことが入っているかな？"],["理由を一つ残す","見出しの中で、いちばん伝えたいことの理由になる話はどれ？"],["つながりを言う","見出しの話と、いちばん伝えたいことをつなぐには、どんな一言を足すといいかな？"],["書いたことを言葉で補う","ポスターのまとめだけでは伝わりにくいことを、一つだけ口で足すなら？"],["新しい話を先に出す","まとめで初めて出てきた話はある？ あるなら、どの見出しで先に話すと分かりやすい？"]]};
+function addHelp(dest, kind, getHeading){
  var opener=mk('button','わからない'),host=mk('div'),id='help-'+(++helpSerial);
  opener.type='button';opener.className='help-toggle';opener.setAttribute('aria-expanded','false');opener.setAttribute('aria-controls',id);
  host.id=id;host.className='help-card';host.hidden=true;
@@ -205,58 +204,59 @@ function addHelp(dest, getContext){
   function btn(parent,label,fn){
    var e=mk('button',label);e.type='button';e.addEventListener('click',fn);parent.appendChild(e);return e;
   }
-  function row(parent){
-   var control=mk('div');control.className='row help-actions';parent.appendChild(control);return control;
+  function row(parent,cl){
+   var e=mk('div');e.className=cl||'row help-actions';parent.appendChild(e);return e;
   }
-  var context=getContext().trim(), options=helpQuestions(context), selected=null;
-  if(context){
-   var topic=mk('p');topic.className='help-topic';topic.appendChild(mk('strong','今の話：'));topic.appendChild(document.createTextNode(context));host.appendChild(topic);
+  function quote(parent,label,value){
+   var e=mk('p');e.className='help-topic';e.appendChild(mk('strong',label));e.appendChild(document.createTextNode(value));parent.appendChild(e);
   }
-  var choose=mk('div'), recall=mk('div'), draft=mk('div');
-  host.appendChild(choose);host.appendChild(recall);host.appendChild(draft);recall.hidden=true;draft.hidden=true;
-  var title=mk('h4','① この話、何から思い出せそう？');title.tabIndex=-1;choose.appendChild(title);
-  var choices=row(choose);
-  var q=mk('h4');q.tabIndex=-1;recall.appendChild(q);
-  var one=mk('input');one.id=id+'-seen';one.maxLength=80;one.autocomplete='off';
-  var label=mk('label','思い出したこと（一言でいいよ）');label.htmlFor=one.id;recall.appendChild(label);recall.appendChild(one);
-  var q2=mk('h4');q2.tabIndex=-1;draft.appendChild(q2);
-  var memory=mk('p');draft.appendChild(memory);
-  var own=mk('textarea');own.id=id+'-own';own.maxLength=350;own.rows=2;own.autocomplete='off';
-  var ownLabel=mk('label','発表で話したいことを、一言書こう');ownLabel.htmlFor=own.id;draft.appendChild(ownLabel);draft.appendChild(own);
-  var feedback=mk('p');feedback.setAttribute('role','status');
-  var r=row(recall),d=row(draft);
-  var next=btn(r,'次の問いへ',function(){
-   if(!one.value.trim())return;
-   memory.textContent='思い出したこと：'+one.value.trim();q2.textContent=selected[2];
-   recall.hidden=true;draft.hidden=false;q2.focus();
-  });next.disabled=true;
-  one.addEventListener('input',function(){next.disabled=!one.value.trim();});
-  btn(r,'手がかりをえらび直す',function(){
-   recall.hidden=true;choose.hidden=false;title.focus();
-  });
-  var add=btn(d,'この一言をメモに足す',function(){
-   var v=own.value.trim(); if(!v)return;
+  var opts=HELP[kind], finishing=kind==='summary', value=kind==='claim'?inputTitle.value.trim():kind==='heading'?getHeading().trim():claim.value.trim();
+  if(value)quote(host,kind==='claim'?'ポスターのタイトル：':kind==='heading'?'見出し：':'いちばん伝えたいことは、これだったね：',value);
+  else host.appendChild(mk('p',kind==='claim'?'題名が決まっていたら、題名を見ながら考えよう。':kind==='heading'?'見出しが決まっていたら、見出しを見ながら考えよう。':'「いちばん伝えたいこと」はまだ書いていないよ。書いてから、もう一度ここに戻ってもいいよ。'));
+  if(finishing&&summary.value.trim())quote(host,'ポスターに書いたまとめ：',summary.value.trim());
+  var choose=mk('div'),answer=mk('div'),controls=row(host);host.insertBefore(choose,controls);host.insertBefore(answer,controls);answer.hidden=!finishing;
+  var t=mk('h4',kind==='claim'?'どうして、このことをみんなに伝えたいと思った？':'どうして、その見出しにした？');t.tabIndex=-1;
+  var question=mk('h4');question.tabIndex=-1;
+  var questionReason=mk('p');questionReason.className='small';answer.appendChild(questionReason);answer.appendChild(question);
+  var contextList=mk('ul');contextList.className='help-headings';contextList.hidden=true;answer.appendChild(contextList);
+  var own=mk('textarea');own.id=id+'-own';own.rows=2;own.maxLength=350;own.autocomplete='off';
+  var label=mk('label',kind==='claim'?'みんなに伝えたいことを、自分の言葉で一言':kind==='heading'?'この見出しで話したいことを、自分の言葉で一言':'まとめで話すことを、自分の言葉で一言');label.htmlFor=own.id;answer.appendChild(label);answer.appendChild(own);
+  var actions=row(answer), feedback=mk('p');feedback.setAttribute('role','status');host.appendChild(feedback);
+  var add=btn(actions,'この一言をメモに足す',function(){
+   var v=own.value.trim();if(!v)return;
    var after=dest.value.trim()?dest.value+'\n'+v:v;
    if(after.length>dest.maxLength){feedback.textContent='今のメモを残すには、足したい一言を短くしてね。';return;}
    dest.value=after;dest.dispatchEvent(new Event('input',{bubbles:true}));closeHelp(false);dest.focus();
   });add.disabled=true;
   own.addEventListener('input',function(){add.disabled=!own.value.trim();});
-  btn(d,'前の問いへ',function(){draft.hidden=true;recall.hidden=false;q.focus();});
-  options.forEach(function(opt){
-   btn(choices,opt[0],function(){
-    if(selected!==opt){one.value='';own.value='';next.disabled=true;add.disabled=true;}
-    selected=opt;q.textContent=opt[1];choose.hidden=true;recall.hidden=false;feedback.textContent='';q.focus();
-   });
-  });
-  var controls=row(host);
-  btn(controls,'先生や友だちと考える',function(){
-   feedback.textContent='「この話で何をしたか、いっしょに思い出して」と聞いてみよう。今は書かずに、とじてもいいよ。';
-  });
+  function select(i,focus){
+   var entry=opts[i];questionReason.textContent=entry[0];question.textContent=entry[1];answer.hidden=false;
+   contextList.textContent='';contextList.hidden=true;
+   if(finishing&&(i===1||i===2||i===4)){
+    items.forEach(function(it,n){
+     if(it.name.value.trim())contextList.appendChild(mk('li','見出し '+(n+1)+'：'+it.name.value.trim()));
+    });
+    contextList.hidden=!contextList.children.length;
+   }
+   feedback.textContent='';
+   if(focus)question.focus();
+  }
+  if(finishing){
+   select(0,false);
+   var extra=mk('details'), extraLabel=mk('summary','ほかの問いを見たいとき');extra.appendChild(extraLabel);answer.appendChild(extra);
+   var list=row(extra,'help-choices');
+   opts.forEach(function(entry,i){btn(list,entry[0],function(){extra.open=false;select(i,true);});});
+  }else{
+   choose.appendChild(t);choose.appendChild(mk('p','近いものを一つえらぼう。'));
+   var grid=row(choose,'help-choices');
+   opts.forEach(function(entry,i){btn(grid,entry[0],function(){choose.hidden=true;select(i,true);});});
+   btn(actions,'えらび直す',function(){answer.hidden=true;choose.hidden=false;t.focus();});
+  }
+  btn(controls,'先生や友だちと考える',function(){feedback.textContent='「いっしょに考えて」と声をかけよう。今は書かずに、とじてもいいよ。';});
   btn(controls,'とじて 自分で書く',function(){closeHelp(false);dest.focus();});
-  host.appendChild(feedback);title.focus();
+  (finishing?question:t).focus();
  });
 }
-
 function clearError(s){error.textContent=s||'';error.hidden=!s;}
 function show(p){
  if(p!==0)closeHelp(false);
@@ -270,7 +270,7 @@ function addItem(h,n){
  var b=mk('textarea');b.id='note-'+i;b.rows=2;b.maxLength=350;b.autocomplete='off';b.placeholder='ここでは何を話す？';b.value=n||'';
  function field(el,text){var d=mk('div'),label=mk('label',text);d.className='field';label.htmlFor=el.id;d.appendChild(label);d.appendChild(el);box.appendChild(d);}
  field(a,'見出し '+(i+1)+' の名前');field(b,'ここで話すこと（見出し '+(i+1)+'）');
- addHelp(b,function(){return a.value.trim()||inputTitle.value;});
+ addHelp(b,'heading',function(){return a.value;});
  var data={name:a,note:b,box:box,role:'',bridge:'',mark:''};items.push(data);
  function clearMark(){data.mark='';changed();}
  a.addEventListener('input',clearMark);b.addEventListener('input',clearMark);
@@ -298,11 +298,11 @@ function renumber(){
 function resetData(){
  closeHelp(false);
  cleanState();
- inputTitle.value='';claim.value='';summary.value='';bridge.value='';output.value='';speech.value='';showPaste('');renderLength();
+ inputTitle.value='';claim.value='';summary.value='';summarySpeech.value='';bridge.value='';output.value='';speech.value='';showPaste('');renderLength();
  headingBox.textContent='';items=[];summaryData={bridge:'',mark:''};pos=0;lastPos=0;
  addItem('','');addItem('','');clearError('');
 }
-function filled(){return inputTitle.value.trim()||claim.value.trim()||summary.value.trim()||speech.value.trim()||summaryData.bridge.trim()||items.some(function(d){return d.name.value.trim()||d.note.value.trim()||d.bridge.trim();});}
+function filled(){return inputTitle.value.trim()||claim.value.trim()||summary.value.trim()||summarySpeech.value.trim()||speech.value.trim()||summaryData.bridge.trim()||items.some(function(d){return d.name.value.trim()||d.note.value.trim()||d.bridge.trim();});}
 function verify(){
  var problem='';
  if(!claim.value.trim())problem='いちばん伝えたいことを書こう。';
@@ -320,11 +320,12 @@ function renderReview(){
  var list=active(),isSummary=pos>=list.length,d=current();
  get('progress').textContent='見直し '+(pos+1)+' / '+(list.length+1);
  get('compare-claim').textContent=claim.value.trim();
- get('compare-label').textContent=isSummary?'まとめ':'見出し '+(pos+1);
+ get('compare-label').textContent=isSummary?'ポスターに書いたまとめ':'見出し '+(pos+1);
  get('compare-heading').textContent=isSummary?(summary.value.trim()||'まとめはまだ書いていないよ。'):d.name.value.trim();
- get('compare-note').textContent=isSummary?'':(d.note.value.trim()||'ここで話すことはまだメモしていないよ。');
+ get('compare-note-label').textContent=isSummary?'まとめで話すこと':'ここで話すこと';
+ get('compare-note').textContent=isSummary?(summarySpeech.value.trim()||'まとめで話すことは、まだ書いていないよ。'):(d.note.value.trim()||'ここで話すことはまだメモしていないよ。');
  get('roles').hidden=isSummary;
- get('compare-note-label').hidden=isSummary;
+ get('compare-note-label').hidden=false;
  get('prompt-title').hidden=!isSummary&&!d.role;
  for(var i=0;i<roles.length;i++)roles[i].checked=roles[i].value===d.role;
  get('prompt').textContent=isSummary?'はじめに伝えたかったことは、さいごのまとめにも書けているかな？':(prompts[d.role]||prompts.none);
@@ -346,8 +347,8 @@ function exportDraft(){
   lines.push(line);
   if(d.mark==='later')missing.push('見出し '+(i+1)+'「'+d.name.value.trim()+'」');
  });
- lines.push('【まとめ】'+(summary.value.trim()?'\n'+summary.value.trim():'')+(summaryData.bridge.trim()?'\n［さいごのメモ］'+summaryData.bridge.trim():''));
- if(!summary.value.trim()||summaryData.mark==='later')missing.push('まとめ');
+ lines.push('【まとめ】'+(summary.value.trim()?'\n［ポスターに書いたまとめ］\n'+summary.value.trim():'')+(summarySpeech.value.trim()?'\n［まとめで話すこと］\n'+summarySpeech.value.trim():'')+(summaryData.bridge.trim()?'\n［さいごのメモ］'+summaryData.bridge.trim():''));
+ if(!summarySpeech.value.trim()||summaryData.mark==='later')missing.push('まとめ');
  output.value=lines.join('\n\n');
  showPaste('');
  get('revisit-list').textContent=missing.length?'あとでたしかめるところ：'+missing.join('、'):'';
@@ -373,13 +374,13 @@ function showPaste(message){
 }
 speech.addEventListener('input',function(){showPaste('');renderLength();changed();});
 get('paste-memo').addEventListener('click',function(){
- var memo=output.value, prev=speech.value;
+ var memo=[claim.value].concat(active().map(function(d){return d.note.value;}),[summarySpeech.value]).map(function(v){return v.trim();}).filter(Boolean).join('\n\n'), prev=speech.value;
  if(!memo.trim()){showPaste('はりつけるメモがありません。');return;}
  if(prev===memo || prev.slice(-(memo.length+2))==='\n\n'+memo){showPaste('同じメモは、もう入っています。');return;}
  var next=prev.trim()?prev+'\n\n'+memo:memo;
  if(next.length>speech.maxLength){showPaste('長すぎてはりつけられません。先に原稿を短くしてください。');return;}
  speech.value=next;renderLength();changed();
- showPaste((prev.trim()?'元の文を残して、さいごにメモを足しました。':'メモをはりつけました。')+' 本番で読まない見出しやメモは消そう。');
+ showPaste((prev.trim()?'元の文を残して、さいごにメモを足しました。':'メモをはりつけました。')+' 声に出す文に直してみよう。');
 });
 function manual(){
  output.focus();output.select();output.setSelectionRange(0,output.value.length);
@@ -388,7 +389,7 @@ function manual(){
 for(var i=0;i<roles.length;i++)roles[i].addEventListener('change',function(){current().role=this.value;get('prompt-title').hidden=false;get('prompt').textContent=prompts[this.value];changed();});
 bridge.addEventListener('input',function(){current().bridge=bridge.value;changed();});
 claim.addEventListener('input',function(){summaryData.mark='';items.forEach(function(d){d.mark='';});changed();});
-summary.addEventListener('input',function(){summaryData.mark='';changed();});
+[summary,summarySpeech].forEach(function(el){el.addEventListener('input',function(){summaryData.mark='';changed();});});
 inputTitle.addEventListener('input',changed);
 get('keep').addEventListener('click',function(){current().mark='ok';markButtons();changed();});
 get('revisit').addEventListener('click',function(){current().mark='later';markButtons();changed();});
@@ -422,7 +423,7 @@ function shortText(v,n){return typeof v==='string'?v.slice(0,n):'';}
 function setRole(v){return ['intro','reason','example'].indexOf(v)!==-1?v:'';}
 function setMark(v){return v==='ok'||v==='later'?v:'';}
 function snapshot(){
- return {title:inputTitle.value,claim:claim.value,summary:summary.value,speech:speech.value,lastPos:lastPos,
+ return {title:inputTitle.value,claim:claim.value,summary:summary.value,summarySpeech:summarySpeech.value,speech:speech.value,lastPos:lastPos,
    sections:items.map(function(d){return {title:d.name.value,note:d.note.value,role:d.role,bridge:d.bridge,mark:d.mark};}),
    summaryData:{bridge:summaryData.bridge,mark:summaryData.mark}};
 }
@@ -453,7 +454,7 @@ function fillSaved(record){
  resetData();var f=record.fields;
  inputTitle.value=shortText(f.title,100);
  claim.value=shortText(f.claim,350);
- summary.value=shortText(f.summary,350);
+ summary.value=shortText(f.summary,350);summarySpeech.value=shortText(f.summarySpeech,350);
  speech.value=shortText(f.speech,10000);renderLength();
  f.sections.slice(0,4).forEach(function(v,i){
    if(!v||typeof v!=='object')return;
@@ -541,8 +542,7 @@ auto.addEventListener('change',function(){
 window.addEventListener('pagehide',function(){flush(true);});
 document.addEventListener('visibilitychange',function(){if(document.hidden)flush(true);});
 
-addHelp(claim,function(){var h=active()[0];return inputTitle.value.trim()||(h?h.name.value:'');});
-addHelp(summary,function(){return claim.value.trim()||inputTitle.value;});
+addHelp(claim,'claim');addHelp(summarySpeech,'summary');
 resetData();
 })();
 </script>
