@@ -1,7 +1,9 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), levels=window.STROKE_LEVELS, byId=new Map(levels.map(l=>[l.id,l])), board=$('board');
 const key='nakano-one-stroke-v1', read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}};
-const old=read(), records={best:old.best||{},program:old.program||{},speed:old.speed||{},se:false};
+const seKey='nakano-one-stroke-effects-v103';
+function effectsEnabled(){try{return localStorage.getItem(seKey)!=='off'}catch{return true}}
+const old=read(), records={best:old.best||{},program:old.program||{},speed:old.speed||{},se:effectsEnabled()};
 function save(){try{localStorage.setItem(key,JSON.stringify(records))}catch{}}
 const dirs={U:[0,-1,'↑'],D:[0,1,'↓'],L:[-1,0,'←'],R:[1,0,'→']};
 const diff=(kind)=>levels.filter(l=>kind==='easy'?l.id<=30:kind==='normal'?l.id>=31&&l.id<=60:kind==='hard'?l.id>=61:true).map(l=>l.id);
@@ -16,22 +18,25 @@ let game=null, session=null, prog=[], selected=-1, failure=-1, running=false, ru
 let actx=null;
 function unlock(){if(!records.se)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch{}}
 function tone(notes,vol=.070,sound='sine'){if(!actx||actx.state!=='running'||document.hidden)return;let t=actx.currentTime;for(const [f,sec] of notes){const o=actx.createOscillator(),a=actx.createGain();o.type=sound;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+sec);o.connect(a).connect(actx.destination);o.start(t);o.stop(t+sec+.02);t+=sec;}}
-// Triangle-puzzle placement effect, with twice the original gain.
+// A short ascending pluck: separate notes keep each step audible during a slide.
 function placementSound(){
  if(!actx||actx.state!=='running'||document.hidden)return;
- try {
-  const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
-  o.type='sine';o.frequency.value=290;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.090,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.065);
-  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.080);
-  o.onended=()=>{o.disconnect();g.disconnect()};
+ try{
+  const now=actx.currentTime;
+  for(const [hz,delay,amp,len] of [[587.33,0,.094,.090],[880,.034,.066,.123],[1760,.034,.012,.050]]){
+   const t=now+delay,o=actx.createOscillator(),g=actx.createGain();
+   o.type='sine';o.frequency.value=hz;
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+   o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+len+.012);
+   o.onended=()=>{o.disconnect();g.disconnect()};
+  }
  }catch{}
 }
 function sound(kind){if(!records.se)return;if(kind==='step'){placementSound();return;}const cues={undo:[[300,.08]],invalid:[[145,.1]],clear:[[523,.1],[659,.1],[784,.2]],new:[[659,.09],[784,.09],[1047,.22]],end:[[392,.12],[523,.12],[659,.21]]};if(cues[kind])tone(cues[kind])}
 function audioButtons(){
  $('se').lastChild.textContent='：'+(records.se?'オン':'オフ');$('se').setAttribute('aria-pressed',records.se);
 }
-$('se').onclick=()=>{records.se=!records.se;unlock();audioButtons();if(records.se&&actx)actx.resume().then(()=>sound('step')).catch(()=>{})};
+$('se').onclick=()=>{records.se=!records.se;try{localStorage.setItem(seKey,records.se?'on':'off')}catch{}unlock();audioButtons();if(records.se&&actx)actx.resume().then(()=>sound('step')).catch(()=>{})};
 function screen(id){for(const s of ['home','picker','setup','online','game','finish'])$(s).hidden=s!==id;window.scrollTo(0,0)}
 function stop(){runToken++;running=false;drag=null;game=null;session=null}
 function goHome(){stop();if(netClose){netClose();netClose=null}const n=total();$('total').textContent='クリアしたコース：'+n+'／80';$('meter').value=n;$('rate').textContent='達成率：'+Math.round(n/80*100)+'％';screen('home')}
