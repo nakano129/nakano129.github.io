@@ -99,3 +99,14 @@ main{max-width:1500px;margin:auto;padding:.7rem max(.7rem,env(safe-area-inset-ri
 #purchase-result:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem .55rem}#purchase-result h3{grid-column:1/-1}#purchase-result .money-line{display:grid;justify-content:start;line-height:1.25}#purchase-result .money-line>.money{text-align:left}@media(max-width:740px){#purchase-result:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #settings-menu{width:min(90vw,330px);padding:1rem;border:2px solid #42695c;border-radius:.65rem;background:#fffdf1;color:#173831}#settings-menu::backdrop{background:#102b35a8}#settings-menu h2{margin:0 0 .35rem}#settings-menu .settings-options{position:static;min-width:0;padding:.25rem 0;border:0;box-shadow:none;background:transparent}#settings-close{margin-top:.4rem}
+
+/* Three independently selectable soundtracks. */
+.fox-bgm-panel{border:1px solid #8ca4b0;border-radius:10px;margin:.55rem 0 .9rem;padding:.45rem .6rem .65rem;min-width:0}
+.fox-bgm-panel legend{font-weight:700;padding:0 .25rem}
+.fox-scene-row{display:grid;grid-template-columns:5.25rem minmax(0,1fr) auto;gap:.4rem;align-items:center;margin-top:.35rem}
+#fox-bgm-game-fields .fox-scene-row{grid-template-columns:5.25rem minmax(0,1fr)}
+.fox-scene-row label,.fox-scene-row select,.lobby .fox-scene-row select,.fox-scene-row button{margin:0}
+.fox-scene-row select{min-width:0;width:100%;min-height:42px;color:#132e39;background:#fff;padding:.35rem;font:inherit}
+.fox-scene-preview{white-space:nowrap;min-height:42px}
+.fox-bgm-status:not(:empty){display:block;margin-top:.35rem}
+@media(max-width:390px){.fox-scene-row,#fox-bgm-game-fields .fox-scene-row{grid-template-columns:minmax(0,1fr) auto}.fox-scene-row label{grid-column:1/-1}}

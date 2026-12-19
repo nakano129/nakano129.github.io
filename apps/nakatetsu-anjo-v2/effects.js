@@ -12,11 +12,15 @@
   const put=(key,v)=>{try{localStorage.setItem('foxwest.'+key,v);}catch{}};
   let bgm=get('bgm','on')==='on',fv=Number(get('fx-volume',60)),bv=Number(get('bgm-volume',30));
   const songs={travel:[.25,[67,69,71,74,72,71,69,0,67,64,67,69,71,69,67,0],[43,48,45,43]],shop:[.31,[72,0,76,79,77,76,74,0,71,74,77,81,79,77,74,0],[48,53,55,55]],results:[.34,[72,76,79,84,83,0,79,0,77,81,84,86,84,0,81,0],[48,52,53,48]]};
+  const shopDialog=el('shop');
+  let gamePhase=null;
+  const picker=window.FoxSceneMusic?.create({context:()=>ctx,bus:()=>bgmBus,enabled:()=>bgm,volume:()=>bv,unlock,restore:sync,onChange:sync,get,put});
   const hz=n=>440*2**((n-69)/12);
   function levels(){if(ctx&&fxBus){fxBus.gain.setTargetAtTime((fv/100)**1.5,ctx.currentTime,.02);bgmBus.gain.setTargetAtTime((bv/100)**1.5,ctx.currentTime,.02);}}
   function sync(){
     clearInterval(timer);timer=0;for(const o of music)try{o.stop();}catch{}music.clear();nextNote=0;
-    if(!track||!bgm||ctx?.state!=='running'||document.hidden)return;
+    const useOriginal=picker?picker.sync(track):true;
+    if(!useOriginal||!track||!bgm||ctx?.state!=='running'||document.hidden)return;
     const [step,lead,bass]=songs[track];
     const tick=()=>{if(nextNote<ctx.currentTime)nextNote=ctx.currentTime+.035;while(nextNote<ctx.currentTime+.26){
       let n=lead[noteIndex%lead.length];if(n)tone(nextNote,hz(n),step*.84,.10,'triangle',true);
@@ -26,6 +30,8 @@
     tick();timer=setInterval(tick,95);
   }
   function scene(n){if(track===n)return;track=n;noteIndex=0;sync();}
+  function syncScene(){scene(!gamePhase?'':gamePhase==='end'?'results':gamePhase==='settle'&&shopDialog.open?'shop':'travel');}
+  new MutationObserver(syncScene).observe(shopDialog,{attributes:true,attributeFilter:['open']});
   function jingle(notes){if(ctx?.state!=='running')return;notes.forEach((n,i)=>tone(ctx.currentTime+i*.067,hz(n),.15,.09));}
   const bg=el('bgm-sound');function bgLabel(){bg.textContent=bgm?'BGMあり':'BGMなし';bg.setAttribute('aria-pressed',String(bgm));}
   bgLabel();bg.addEventListener('click',()=>{bgm=!bgm;put('bgm',bgm?'on':'off');bgLabel();if(bgm)unlock();sync();});
@@ -38,13 +44,13 @@
   select.value=speed;
   function soundLabel(){sound.textContent=audible?'効果音あり':'効果音なし';sound.setAttribute('aria-pressed',String(audible));}
   soundLabel();
-  function unlock(){
-    if(!audible&&!bgm)return;
+  function unlock(previewOnly){
+    if(!audible&&!bgm&&previewOnly!==true)return;
     try{
       const Audio=window.AudioContext||window.webkitAudioContext;
       if(!Audio)return;
       if(!ctx){ctx=new Audio();fxBus=ctx.createGain();bgmBus=ctx.createGain();fxBus.connect(ctx.destination);bgmBus.connect(ctx.destination);levels();ctx.onstatechange=sync;}
-      if(ctx.state!=='running')ctx.resume().then(sync).catch(()=>{});else if(track&&!timer)sync();
+      if(ctx.state!=='running')ctx.resume().then(sync).catch(()=>{});else if((track&&!timer)||picker?.previewing())sync();
     }catch{}
   }
   window.addEventListener('pointerdown',unlock,{passive:true});
@@ -88,8 +94,7 @@
   function update(prev,next){
     const die=Number.isInteger(next.die)?next.die:null;
     el('travel-count').textContent=die===null?'– / –':String(next.step)+' / '+String(next.step+next.remaining);
-    const shop=next.phase==='settle'&&window.NakatetsuMap?.nodes.some(n=>n.id===next.players[next.turn].node&&n.type==='property');
-    scene(next.phase==='end'?'results':shop?'shop':'travel');
+    gamePhase=next.phase;syncScene();
     if(next===prev)return;
     if(prev&&next.serial>prev.serial){const x=next.last;if(x?.type==='arrive')jingle(x.prize>0?[72,76,79,84]:x.card?[69,76,81]:[60,67]);else if(x?.type==='buy')jingle([72,76,79,88]);else if(x?.type==='card')jingle([76,72,81]);else if(x?.type==='results')jingle([67,72,76,79,84]);}
     if(die===null){
@@ -123,6 +128,6 @@
     delay(ms){return Math.max(65,ms/Number(speed));},
     rollDelay(){return 0;},
     beginRoll(){playRoll(300);},
-    reset(){scene('');shown=null;clearFace(false);stopSounds();el('travel-count').textContent='– / –';el('die-summary').textContent='';}
+    reset(){gamePhase=null;picker?.reset();scene('');shown=null;clearFace(false);stopSounds();el('travel-count').textContent='– / –';el('die-summary').textContent='';}
   });
 })();
