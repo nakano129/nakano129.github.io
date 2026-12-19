@@ -43,7 +43,25 @@ function placementSound(){
   }
  }catch{}
 }
-function sound(kind){if(!records.se)return;if(kind==='step'){placementSound();return;}const cues={undo:[[300,.08]],invalid:[[145,.1]],clear:[[523,.1],[659,.1],[784,.2]],new:[[659,.09],[784,.09],[1047,.22]],end:[[392,.12],[523,.12],[659,.21]]};if(cues[kind])tone(cues[kind])}
+// Four bright notes, then a soft major chord; no UI delay or external audio.
+function clearFanfare(){
+ if(!actx||actx.state!=='running'||document.hidden)return;
+ const now=actx.currentTime,out=audioMix();
+ for(const [hz,delay,length,amp,wave] of [
+  [523.25,0,.10,.068,'triangle'],[659.25,.088,.10,.068,'triangle'],
+  [783.99,.176,.10,.072,'triangle'],[1046.50,.270,.29,.070,'triangle'],
+  [659.25,.270,.245,.027,'sine'],[783.99,.270,.245,.028,'sine']
+ ]){
+  try{
+   const at=now+delay,o=actx.createOscillator(),g=actx.createGain();
+   o.type=wave;o.frequency.value=hz;
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(amp,at+.009);g.gain.exponentialRampToValueAtTime(.0001,at+length);
+   o.connect(g);g.connect(out);o.start(at);o.stop(at+length+.015);
+   o.onended=()=>{o.disconnect();g.disconnect()};
+  }catch{}
+ }
+}
+function sound(kind){if(!records.se)return;if(kind==='step'){placementSound();return;}if(kind==='clear'||kind==='new'){clearFanfare();return;}const cues={undo:[[300,.08]],invalid:[[145,.1]],end:[[392,.12],[523,.12],[659,.21]]};if(cues[kind])tone(cues[kind])}
 function audioButtons(){
  $('se').lastChild.textContent='：'+(records.se?'オン':'オフ');$('se').setAttribute('aria-pressed',records.se);
 }
