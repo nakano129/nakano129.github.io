@@ -17,7 +17,7 @@ window.MathRushUI=()=>{
   for(const n of nodes)if(n){n.hidden=true;n.parentElement?.removeAttribute('data-rush-visible');}
  }
  function show(){
-  clear();level=Math.min(messages.length,level+1);const n=nodes[level-1];if(!n)return;
+  clear();level=Math.min(2,level+1);const n=nodes[level===1?0:2];if(!n)return;
   n.hidden=false;if(n.classList.contains('rush-near'))n.parentElement?.setAttribute('data-rush-visible','');
   timer=setTimeout(clear,2800);
  }
