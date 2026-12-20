@@ -7,9 +7,8 @@ const draw=()=>crypto.getRandomValues(new Uint32Array(1))[0],token=()=>Array.fro
 const waitView=(m,canLeave=false)=>{$('wait-result').hidden=false;set('wait-text',m);$('round-leave').hidden=!canLeave};
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
 let life=0,side='',code='',peer=null,server=null,peers=new Map(),members=[],next=1,hostPhase='lobby',hostName='',myId=null,myToken='',opts={mode:'add',seconds:60},game=null,board=null,player=null,final=null,tickHandle=0,deadlineHandle=0,dialHandle=0,pingHandle=0,setupHandle=0,rosterHandle=0;
-let warningTimer=0;
-function clearWarning(){clearTimeout(warningTimer);warningTimer=0;$('rush-warning').hidden=true}
-function showWarning(){clearWarning();$('rush-warning').hidden=false;warningTimer=setTimeout(clearWarning,2800)}
+const alerts=window.MathRushUI?.();
+const clearWarning=()=>alerts?.clear(),showWarning=()=>alerts?.show();
 let offset=0,bestRTT=Infinity,admitted=false,finishedRound='',watch=false,online=false,localName='';
 const send=(c,m)=>{try{if(c?.open){c.send(m);return true}}catch{}return false};
 const broadcast=(m)=>{for(const p of members)if(p.conn)send(p.conn,m)};
@@ -154,7 +153,7 @@ $('begin').onclick=()=>{
 const hostNow=()=>NOW()+(side==='guest'?offset:0);
 const end=()=>game.startAt+game.seconds*1000;
 function enterRound(g,spectating){
- clearWarning();hostPhase='race';game=g;board=E.board(g.mode,g.seed);finishedRound='';final=null;watch=spectating;
+ alerts?.reset();hostPhase='race';game=g;board=E.board(g.mode,g.seed);finishedRound='';final=null;watch=spectating;
  player=watch?null:{a:Array(E.COUNT).fill(null),i:0,seq:0,sent:0,done:false,dirty:false,rush:E.rushGuard()};
  $('race-play').hidden=true;$('wait-result').hidden=true;set('round-title',E.modes[g.mode][0]+'・'+g.seconds+'秒');set('round-note','');
  if(player){buildTable();paint();}
@@ -173,7 +172,7 @@ function paint(){
  if(!player)return;const i=player.i,ready=i===E.COUNT;
  $('board').querySelectorAll('td').forEach((td,j)=>{const val=player.a[j];td.textContent=val===null?'\u00a0':val;td.classList.toggle('answered',val!==null);td.classList.toggle('active',j===i);});
  set('progress',ready?player.a.filter(x=>x!==null).length+' / 50問に解答':(i+1)+' / 50 問目');$('back').disabled=i===0;$('skip').hidden=ready;$('finish').hidden=!ready;$('choices').hidden=ready;
- if(ready){set('expression','答えを出しますか？');return}
+ if(ready){clearWarning();set('expression','答えを出しますか？');return}
  const q=board.problems[i];set('expression',q.a+' '+E.modes[game.mode][1]+' '+q.b+' ＝ ？');
  $('choices').replaceChildren(...q.choices.map((v,j)=>{const b=make('button','');b.type='button';b.className='choice';b.append(make('kbd',j+1),make('strong',v));b.setAttribute('aria-pressed',String(player.a[i]===v));b.onclick=()=>answer(j);return b}));
 }

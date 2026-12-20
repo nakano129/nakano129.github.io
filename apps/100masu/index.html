@@ -7,7 +7,9 @@
 <title>50マス計算 | NAKANO LAB.</title>
 <link rel="stylesheet" href="style.css?v=50-4">
 <script defer src="battle/engine.js?v=1.1"></script>
-<script defer src="game.js?v=50-4"></script>
+<link rel="stylesheet" href="rush-ui.css?v=1">
+<script defer src="rush-ui.js?v=1"></script>
+<script defer src="game.js?v=50-5"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a href="../../index.html">← NAKANO LAB.</a><span>算数のれんしゅう</span></div></header>
@@ -24,15 +26,15 @@
 </section>
 
 <section id="play" hidden aria-labelledby="play-title">
-  <div id="rush-warning" class="rush-warning" role="alert" hidden><strong>ストップ！</strong><span>連打はやめよう。式をよく見て、答えを考えてから押そう。</span></div>
+  <div id="rush-stage-1" class="rush-message rush-top" role="alert" hidden></div>
   <div class="play-bar"><div><p class="eyebrow">50マス計算</p><h2 id="play-title" tabindex="-1"></h2></div><div class="play-meta"><strong id="progress"></strong><span id="clock">0.0秒</span><button id="cancel" type="button" class="quiet">中断</button></div></div>
   <div class="play-layout">
     <div class="worksheet"><table id="board" aria-label="5行10列の計算表"></table></div>
     <div id="question-box" class="question">
-      <p id="prompt-label">答えをえらぼう</p>
+      <div class="rush-slot"><div class="rush-slot-content"><p id="prompt-label">答えをえらぼう</p></div><div id="rush-stage-2" class="rush-message rush-near" role="alert" hidden></div></div>
       <div id="expression" aria-live="polite" aria-atomic="true"></div>
       <div id="choices" class="choices" role="group" aria-label="答えの選択肢"></div>
-      <p class="hint" id="choose-hint">タップ、またはキーボードの <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+      <div class="rush-slot"><div class="rush-slot-content"><p class="hint" id="choose-hint">タップ、またはキーボードの <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p></div><div id="rush-stage-3" class="rush-message rush-near" role="alert" hidden></div></div>
       <p class="hint" id="confirm-hint" hidden>おしまいにする前に、答えを直せます。正解は結果で見られます。</p>
       <div class="question-actions">
         <button id="step-back" class="quiet" type="button" disabled>← 1マス戻る</button>

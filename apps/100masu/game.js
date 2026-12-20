@@ -40,9 +40,9 @@ function load(){
  }
  return {results,best};
 }
-let data=load(),g=null,last=null,timer=0,storageFail=false,warningTimer=0;
-function clearWarning(){clearTimeout(warningTimer);warningTimer=0;const el=$('rush-warning');if(el)el.hidden=true;}
-function showWarning(){const el=$('rush-warning');if(!el)return;clearWarning();el.hidden=false;warningTimer=setTimeout(clearWarning,2800);}
+let data=load(),g=null,last=null,timer=0,storageFail=false; 
+const alerts=window.MathRushUI?.(); 
+const clearWarning=()=>alerts?.clear(),showWarning=()=>alerts?.show();
 const stats=()=>{const complete=KEYS.filter(k=>cleanRecord(data.results[k]));const sum=complete.reduce((s,k)=>s+data.results[k].score,0);return {count:complete.length,sum,passed:complete.length===KEYS.length&&sum>=PASS};};
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(data));storageFail=false;}
@@ -85,6 +85,7 @@ function buildTable(board,mode){
  return cells;
 }
 function start(mode){
+ alerts?.reset();
  clearInterval(timer);
  const board=makeBoard(mode);
  g={rush:window.MathRace?.rushGuard?.(),mode,problems:board.problems,cells:buildTable(board,mode),i:0,answers:Array(COUNT).fill(null),choiceSets:Array(COUNT),started:performance.now(),readyAt:null};
@@ -108,6 +109,7 @@ function question(previous=-1){
  $('expression').classList.toggle('ready',ready);
  $('choices').hidden=ready;
  if(ready){
+  clearWarning();
   $('progress').textContent=COUNT+' / '+COUNT+' 問 入力済み';
   $('expression').textContent='50問、答えを入れました！';
   $('clock').textContent=fmt(g.readyAt-g.started);
