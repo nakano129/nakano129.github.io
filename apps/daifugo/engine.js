@@ -1,0 +1,214 @@
+/* NAKANO LAB. Daifugo: authoritative rules and CPU. No DOM or network. */
+(function(root,factory){'use strict';var e=factory();if(typeof module==='object'&&module.exports)module.exports=e;else root.Daifugo=e;})(typeof globalThis==='object'?globalThis:this,function(){'use strict';
+const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+const U=['S','H','D','C'];
+const ALL=U.flatMap(s=>R.map(r=>s+r));
+const DEFAULT_RULES=Object.freeze({start:'S3',revolution:true,eightCut:true,sequenceEightCut:false,joker:true,jokerFinish:true,strongestFinish:false,eightFinish:false,spadeFinish:false,spadeCounter:true,suitLock:false,sequences:false,skip5:false,give7:false,discard10:false,jackBack:false,capitalFall:false,gekokujo:false,exchange:false,reverse9:false,sequenceRevolution:false});
+const ADVANCED_RULES=Object.freeze(Object.assign({},DEFAULT_RULES,{suitLock:true,sequences:true,strongestFinish:true,eightFinish:true,spadeFinish:true,jackBack:true,skip5:true,give7:true,discard10:true}));
+const starts=['S3','H3','D3','C3','random'];
+const rank=c=>c==='X'?13:R.indexOf(c.slice(1));
+const suit=c=>c==='X'?null:c[0];
+const sort=(a,b)=>rank(a)-rank(b)||U.indexOf(suit(a))-U.indexOf(suit(b));
+const inverted=s=>s.revolution!==s.jackBack;
+const weight=(c,rev)=>c===13?13:(rev?12-c:c);
+const countRank=(a,r)=>a.filter(c=>c!=='X'&&c.slice(1)===r).length;
+const fail=error=>({ok:false,error});
+const out=o=>({ok:true,...o});
+const clone=a=>a.slice();
+function normalizeRules(r){const o={...DEFAULT_RULES};if(r&&typeof r==='object'){if(starts.includes(r.start))o.start=r.start;for(const k of Object.keys(o))if(k!=='start'&&typeof r[k]==='boolean')o[k]=r[k];}return o;}
+function create(players,rules,rng=Math.random,previous=null){
+ let names=Array.isArray(players)?players.map((p,i)=>typeof p==='string'&&p.trim()?p.trim().slice(0,24):'プレイヤー'+(i+1)):Array.from({length:players},(_,i)=>'プレイヤー'+(i+1));
+ if(names.length<2||names.length>4)throw new RangeError('2–4 seats required');
+ rules=normalizeRules(rules);
+ const deck=ALL.slice();if(rules.joker)deck.push('X');
+ for(let i=deck.length-1;i>0;i--){let j=Math.min(i,Math.max(0,Math.floor(rng()*(i+1))));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ const hands=names.map(()=>[]);
+ // Randomize which seat receives the first card, so the extra card(s) are not always assigned to seat zero.
+ const offset=Math.min(names.length-1,Math.max(0,Math.floor(rng()*names.length)));
+ deck.forEach((c,i)=>hands[(i+offset)%names.length].push(c));hands.forEach(h=>h.sort(sort));
+ const order=previous&&!(previous.gekokujou||previous.gekokujo)&&Array.isArray(previous.ranking)&&previous.ranking.length===names.length&&new Set(previous.ranking).size===names.length&&previous.ranking.every(i=>Number.isInteger(i)&&i>=0&&i<names.length)?previous.ranking:null;
+ const exchanges=[];
+ if(rules.exchange&&order){
+   const exchange=(top,bottom,n)=>{
+    // App variant: automated simultaneous exchange of weakest against strongest.
+    const up=hands[top].slice(0,n), down=hands[bottom].slice(-n);
+    hands[top]=hands[top].slice(n).concat(down).sort(sort);
+    hands[bottom]=hands[bottom].slice(0,-n).concat(up).sort(sort);
+    exchanges.push(names[top]+' ↔ '+names[bottom]+'：'+n+'枚交換');
+   };
+   exchange(order[0],order[order.length-1],names.length===4?2:1);
+   if(names.length===4)exchange(order[1],order[2],1);
+ }else if(previous&&(previous.gekokujou||previous.gekokujo))exchanges.push('下剋上のため、前の順位をリセット');
+ const requiredCard=rules.start==='random'?null:rules.start,turn=requiredCard?hands.findIndex(h=>h.includes(requiredCard)):offset;
+ return {rules,players:names.map((name,i)=>({name,count:hands[i].length,status:'playing',place:null})),hands,table:[],tablePattern:null,lastSeat:null,turn,phase:'play',selectCount:0,requiredCard,revolution:false,jackBack:false,lockedSuits:[],passed:[],ranking:[],finished:[],fouled:[],log:[names[turn]+'からスタート',...exchanges],version:0,pending:null,previousTop:order?order[0]:null,previousBottom:order?order[order.length-1]:null,gekokujo:false,gekokujou:false,fallen:[],direction:1};
+}
+function patterns(cards,rules){
+ const n=cards.length,raw=cards.filter(c=>c!=='X'), rs=raw.map(rank).sort((a,b)=>a-b), patternSuits=raw.map(suit).sort(), hasJoker=raw.length!==n;
+ if(n===1)return [{kind:'single',rank:rank(cards[0]),suits:patternSuits,joker:hasJoker,n}];
+ const a=[];
+ if(n<=5&&rs.length&&rs.every(x=>x===rs[0]))a.push({kind:'group',rank:rs[0],suits:patternSuits,joker:hasJoker,n});
+ if(rules.sequences&&n>=3&&n<=13&&raw.length&&new Set(patternSuits).size===1&&new Set(rs).size===rs.length){
+  for(let i=Math.max(0,rs[rs.length-1]-n+1);i<=Math.min(rs[0],13-n);i++)
+   a.push({kind:'sequence',rank:i,suits:Array(n).fill(patternSuits[0]),joker:hasJoker,n});
+ }
+ return a;
+}
+function matchesLock(p,lock){
+ if(!lock.length)return true;
+ const remaining=lock.slice();
+ for(const suit of p.suits){const i=remaining.indexOf(suit);if(i<0)return false;remaining.splice(i,1);}
+ return remaining.length===0||p.joker&&remaining.length===1;
+}
+function check(s,seat,action){
+ if(!s||!s.players||!Number.isInteger(seat)||seat<0||seat>=s.players.length||!action||typeof action!=='object')return fail('操作が見つかりません。');
+ if(seat!==s.turn||s.phase==='done'||s.players[seat].status!=='playing')return fail('あなたの番ではありません。');
+ const hand=s.hands?s.hands[seat]:s.hand;
+ if(!Array.isArray(hand))return fail('手札が見つかりません。');
+ if(action.type==='pass')return s.phase==='play'&&s.table.length?out({}):fail('場が空のときはパスできません。');
+ if((s.phase==='play'&&action.type!=='play')||(s.phase!=='play'&&action.type!==s.phase))return fail('今はこの操作ができません。');
+ const cards=action.cards;
+ if(!Array.isArray(cards)||!cards.length||cards.length>hand.length||new Set(cards).size!==cards.length||cards.some(c=>typeof c!=='string'||!hand.includes(c)))return fail('手札からカードを選んでください。');
+ if(s.phase!=='play')return cards.length===s.selectCount?out({}):fail(s.selectCount+'枚えらんでください。');
+ if(s.requiredCard&&!cards.includes(s.requiredCard))return fail('最初の手には '+pretty(s.requiredCard)+' を入れてください。');
+ const table=s.tablePattern,rev=inverted(s);
+ const counter=s.rules.spadeCounter&&table&&table.kind==='single'&&table.rank===13&&cards.length===1&&cards[0]==='S3';
+ const all=patterns(cards,s.rules);
+ if(!all.length)return fail('同じ数字の組か、設定で使える階段を選んでください。');
+ const matching=all.filter(p=>counter||(!table||p.kind===table.kind&&p.n===table.n&&weight(p.rank,rev)>weight(table.rank,rev))&&matchesLock(p,s.lockedSuits));
+ if(!matching.length)return fail('場に合う、より強いカードを出してください。');
+ matching.sort((a,b)=>weight(a.rank,rev)-weight(b.rank,rev));
+ const p=matching[0], cuts=s.rules.eightCut&&(p.kind==='sequence'?s.rules.sequenceEightCut&&p.rank<=5&&p.rank+p.n>5:p.rank===5);
+ // Finish evaluated using order BEFORE the cards' revolution or jack-back effects.
+ const foul=cards.length===hand.length&&(s.rules.jokerFinish&&cards.includes('X')||
+  s.rules.strongestFinish&&(cards.some(c=>c!=='X'&&rank(c)===(rev?0:12))||p.kind==='sequence'&&(rev?p.rank===0:p.rank+p.n===13))||
+  s.rules.eightFinish&&cuts||s.rules.spadeFinish&&cards.length===1&&cards[0]==='S3');
+ return out({pattern:p,counter:!!counter,cuts:!!cuts,foul:!!foul});
+}
+const active=(s,i)=>s.players[i].status==='playing';
+function next(s,i,predicate){for(let k=1;k<=s.players.length;k++){let j=(i+s.direction*k+s.players.length)%s.players.length;if(predicate(j))return j;}return null;}
+function log(s,t){s.log=[t,...s.log].slice(0,8);}
+function pretty(c){return c==='X'?'ジョーカー':({S:'♠',H:'♥',D:'♦',C:'♣'}[suit(c)]+c.slice(1));}
+function mark(s,i,foul){
+ s.players[i].status=foul?'foul':'out';
+ if(foul){s.fouled.push(i);return;}
+ s.finished.push(i);s.players[i].place=s.finished.length;
+ if(s.finished.length===1){
+  if(s.rules.gekokujo&&i===s.previousBottom){s.gekokujo=s.gekokujou=true;log(s,'下剋上！ 前の最下位が1位になりました');}
+  else if(s.rules.capitalFall&&s.previousTop!==null&&i!==s.previousTop&&active(s,s.previousTop)){
+   s.players[s.previousTop].status='fallen';s.fallen.push(s.previousTop);
+   log(s,s.players[s.previousTop].name+'：都落ち');
+  }
+ }
+}
+function end(s){
+ const left=s.players.map((_,i)=>i).filter(i=>active(s,i));
+ if(left.length>1)return false;
+ if(left.length){const i=left[0];s.players[i].status='out';}
+ s.ranking=[...s.finished,...left,...s.fallen,...s.fouled.slice().reverse()];
+ s.ranking.forEach((i,n)=>s.players[i].place=n+1);
+ s.phase='done';s.turn=null;s.selectCount=0;s.pending=null;log(s,'勝負がおわりました');return true;
+}
+function clear(s,from){s.table=[];s.tablePattern=null;s.lastSeat=null;s.passed=[];s.lockedSuits=[];s.jackBack=false;s.turn=active(s,from)?from:next(s,from,i=>active(s,i));}
+function advance(s,actor,cut,skip=0){
+ s.phase='play';s.selectCount=0;s.pending=null;
+ if(end(s))return;
+ if(cut){clear(s,actor);return;}
+ const eligible=i=>active(s,i)&&!s.passed.includes(i);
+ let i=actor;
+ for(let k=0;k<=skip;k++){
+   i=next(s,i,eligible);
+   if(i===null||i===s.lastSeat||i===actor){clear(s,s.lastSeat===null?actor:s.lastSeat);return;}
+ }
+ s.turn=i;
+}
+function take(s,seat,cards){s.hands[seat]=s.hands[seat].filter(c=>!cards.includes(c));s.players[seat].count=s.hands[seat].length;}
+function dispatch(s,seat,action){
+ if(!s||!s.hands)return fail('対戦を更新できません。');
+ const t=check(s,seat,action);if(!t.ok)return t;
+ s.version++;
+ const name=s.players[seat].name;
+ if(action.type==='pass'){s.passed.push(seat);log(s,name+'：パス');advance(s,seat,false);return out({});}
+ const cards=action.cards.slice().sort(sort);
+ take(s,seat,cards);
+ if(action.type==='give'||action.type==='discard'){
+  const p=s.pending;
+  if(action.type==='give'){
+   const target=p.target;s.hands[target].push(...cards);s.hands[target].sort(sort);s.players[target].count=s.hands[target].length;
+   log(s,name+'：'+cards.length+'枚を '+s.players[target].name+' に渡した');
+  }else log(s,name+'：'+cards.map(pretty).join(' ')+' を捨てた');
+  if(!s.hands[seat].length){mark(s,seat,false);log(s,name+'：上がり！');}
+  else if(action.type==='give'&&p.discard){s.phase='discard';s.selectCount=Math.min(s.hands[seat].length,p.discard);s.pending={...p,discard:0};return out({});}
+  advance(s,seat,p.cut,p.skip);return out({});
+ }
+ const previous=s.tablePattern,p=t.pattern,r=s.rules;
+ s.table=cards;s.tablePattern=p;s.lastSeat=seat;s.requiredCard=null;
+ log(s,name+'：'+cards.map(pretty).join(' '));
+ if(r.suitLock&&!t.counter&&!s.lockedSuits.length&&previous&&previous.suits.length===previous.n&&p.suits.length===p.n&&previous.suits.join()===p.suits.join()){
+  s.lockedSuits=p.suits.slice();log(s,'マークしばり');
+ }
+ if(cards.length>=4&&(r.revolution&&p.kind==='group'||r.sequenceRevolution&&p.kind==='sequence')){s.revolution=!s.revolution;log(s,s.revolution?'革命！':'革命返し！');}
+ if(r.jackBack&&countRank(cards,'J')){s.jackBack=!s.jackBack;log(s,'11バック！');}
+ if(r.reverse9&&countRank(cards,'9')){s.direction=-s.direction;log(s,'9リバース！');}
+ if(t.counter)log(s,'スペ3返し！');
+ if(t.cuts)log(s,'8切り！');
+ if(!s.hands[seat].length){mark(s,seat,t.foul);log(s,name+(t.foul?'：反則上がり':'：上がり！'));}
+ const cut=t.cuts||t.counter,skip=r.skip5?countRank(cards,'5'):0;
+ if(end(s))return out({});
+ // When a sequence contains both a 7 and a 10, give first then discard; an exhausted
+ // hand cannot perform another effect. See help for this app-specific resolution.
+ const equips=s.hands[seat].length;
+ const give=r.give7?countRank(cards,'7'):0, discard=r.discard10?countRank(cards,'10'):0;
+ if(equips&&(give||discard)){
+  s.phase=give?'give':'discard';s.selectCount=Math.min(equips,give||discard);
+  s.pending={cut,skip,target:give?next(s,seat,i=>i!==seat&&active(s,i)):null,discard:give?discard:0};
+ }else advance(s,seat,cut,skip);
+ return out({});
+}
+function view(s,seat){return {
+ rules:{...s.rules},players:s.players.map(p=>({...p})),hand:Number.isInteger(seat)&&s.hands[seat]?clone(s.hands[seat]):[],
+ table:clone(s.table),tablePattern:s.tablePattern?{...s.tablePattern,suits:clone(s.tablePattern.suits)}:null,
+ lastSeat:s.lastSeat,turn:s.turn,phase:s.phase,selectCount:s.selectCount,requiredCard:s.requiredCard,
+ revolution:s.revolution,jackBack:s.jackBack,lockedSuits:clone(s.lockedSuits),passed:clone(s.passed),ranking:clone(s.ranking),log:clone(s.log),version:s.version,gekokujo:s.gekokujo,gekokujou:s.gekokujo,direction:s.direction,
+};}
+function combinations(a,n,fn){let tmp=[];function go(i){if(tmp.length===n){fn(tmp.slice());return;}for(let j=i;j<=a.length-n+tmp.length;j++){tmp.push(a[j]);go(j+1);tmp.pop();}}go(0);}
+function enumerate(v,seat,visitor){
+ if(v.turn!==seat||v.phase!=='play'||!v.hand.length)return;
+ const hand=v.hand,seen=new Set();
+ const record=cards=>{const id=cards.slice().sort().join();if(seen.has(id))return;seen.add(id);
+  const action={type:'play',cards},x=check(v,seat,action);if(x.ok)visitor(action,x);
+ }; const size=v.table.length, joker=hand.includes('X');
+ if(size<2)hand.forEach(c=>record([c]));
+ if(size!==1){
+  for(let r=0;r<13;r++){
+   const group=hand.filter(c=>rank(c)===r);if(joker)group.push('X');
+   for(let n=size||2;n<=(size||group.length);n++)if(n<=group.length)combinations(group,n,record);
+  }
+  if(v.rules.sequences){
+   for(const u of U)for(let n=size||3;n<=(size||13);n++)if(n>=3)for(let i=0;i+n<=13;i++){
+    const cards=R.slice(i,i+n).map(r=>u+r);const missing=cards.filter(c=>!hand.includes(c));
+    if(!missing.length){record(cards);if(joker)for(const c of cards)record(cards.filter(x=>x!==c).concat('X'));}
+    else if(missing.length===1&&joker)record(cards.filter(c=>c!==missing[0]).concat('X'));
+   }
+  }
+ }
+}
+function legalPlays(s,seat){
+ const v=s.hands?view(s,seat):s, legal=[],fouls=[];
+ enumerate(v,seat,(a,x)=>(x.foul?fouls:legal).push(a.cards));
+ return legal.length||v.table.length?legal:fouls;
+}
+function cpu(s,seat){
+ const v=s.hands?view(s,seat):s,hand=v.hand,rev=inverted(v);if(v.turn!==seat||!hand.length||v.phase==='done')return null;
+ if(v.phase!=='play'){
+  const cards=hand.slice().sort((a,b)=>weight(rank(a),rev)-weight(rank(b),rev)).slice(0,v.selectCount);
+  return {type:v.phase,cards};
+ }
+ let score=-Infinity,best=null;
+ enumerate(v,seat,(a,x)=>{
+  const cards=a.cards,score1=x.foul?-10000:cards.length===hand.length?10000:cards.length*15-weight(x.pattern.rank,rev)*1.35-(cards.includes('X')?18:0)+(x.counter?12:0)+(x.cuts?4:0);
+  if(score1>score){score=score1;best=a;}
+ });
+ return best&&(!v.table.length||score>-10000)?best:{type:'pass'};
+}
+return {create,dispatch,view,check,cpu,legalPlays,normalizeRules,DEFAULT_RULES,ADVANCED_RULES,pretty};
+});
