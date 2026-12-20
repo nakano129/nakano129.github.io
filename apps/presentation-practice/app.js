@@ -5,6 +5,7 @@ const clock=(ms)=>{const sec=Math.floor(Math.max(0,ms)/1000);return Math.floor(s
 const stopped=stream=>{if(stream)for(const tr of stream.getTracks())tr.stop()};
 const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1;
 const resultNote='録音を聞いて、次に直したいことを一つ見つけよう。';
+const BELL_GAIN=10/3; // Previous bell gain corresponded to level 3.
 const schedule=[{ms:150000,n:1},{ms:210000,n:2},{ms:270000,n:3}];
 function view(p){phase=p;for(const id of ['setup','practice','result'])$(id).hidden=id!==p;try{window.scrollTo(0,0)}catch{}}
 function openDrafts(){
@@ -75,7 +76,7 @@ function bell(n){
  for(let i=0;i<n;i++){
   for(const [hz,gain,tail] of [[1046.5,.13,.45],[1568,.045,.34],[2790,.023,.25]]){
    const at=t+i*.42,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;o.type='sine';
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+tail);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain*BELL_GAIN,at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+tail);
    o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+tail+.014);o.onended=()=>{o.disconnect();g.disconnect()};
   }
  }
