@@ -78,7 +78,7 @@ $('match-run').onclick=compare;
 $('match-input').addEventListener('input',()=>{revision++;result('')});
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let available=false;
-if(Recognition&&typeof Recognition.available==='function'&&'processLocally' in Recognition.prototype){
+try{if(Recognition&&Recognition.prototype&&typeof Recognition.available==='function'&&'processLocally' in Recognition.prototype){
  const toggle=$('local-recognition'),notice=$('local-recognition-status');$('local-recognition-option').hidden=false;
  toggle.onclick=async()=>{
   if(available){available=false;toggle.textContent='端末内の音声認識を使う';notice.textContent='';return}
@@ -90,6 +90,7 @@ if(Recognition&&typeof Recognition.available==='function'&&'processLocally' in R
   else notice.textContent='端末内の日本語音声認識は使えません。練習のあとに文字を入れてくらべられます。';
  };
 }
+}catch{}
 const stopLocal=job=>{
  if(!job.recognizer||job.recognitionEnded)return;
  try{job.recognizer.stop()}catch{job.recognitionEnded=true}

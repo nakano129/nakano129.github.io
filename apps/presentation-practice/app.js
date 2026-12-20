@@ -5,8 +5,9 @@ const clock=(ms)=>{const sec=Math.floor(Math.max(0,ms)/1000);return Math.floor(s
 const stopped=stream=>{if(stream)for(const tr of stream.getTracks())tr.stop()};
 const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1, reviewJob=null;
 const resultNote='録音を聞いて、次に直したいことを一つ見つけよう。';
+const safeMatch=(method,...args)=>{try{window.PresentationMatch?.[method]?.(...args)}catch(e){console.warn('Presentation comparison unavailable',e)}};
 const schedule=[{ms:150000,n:1},{ms:210000,n:2},{ms:270000,n:3}];
-function view(p){phase=p;for(const id of ['setup','practice','result'])$(id).hidden=id!==p;window.scrollTo(0,0)}
+function view(p){phase=p;for(const id of ['setup','practice','result'])$(id).hidden=id!==p;try{window.scrollTo(0,0)}catch{}}
 function openDrafts(){
  const panel=$('drafts'), visible=panel.hidden;panel.hidden=!visible;$('open-drafts').setAttribute('aria-expanded',String(visible));
  if(!visible)return;
@@ -84,6 +85,16 @@ async function mic(){
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error('unsupported');
  return navigator.mediaDevices.getUserMedia({audio:true,video:false});
 }
+let pendingMic=null;
+function cancelPendingMic(reason){if(pendingMic)pendingMic(reason)}
+function requestMic(){
+ return new Promise((resolve,reject)=>{
+  let active=true;
+  const release=(reason)=>{if(!active)return;active=false;clearTimeout(timer);if(pendingMic===release)pendingMic=null;if(reason)reject(Error(reason));};
+  const timer=setTimeout(()=>release('mic-timeout'),10000);pendingMic=release;
+  mic().then(stream=>{if(!active){stopped(stream);return}release();resolve(stream)},err=>release(err?.name||'mic-error'));
+ });
+}
 function startRecorder(stream,done){
  const chunks=[];let mr;
  for(const mime of ['audio/mp4','audio/webm;codecs=opus','']){
@@ -97,7 +108,7 @@ function startRecorder(stream,done){
  return {mr,stream};
 }
 function endRecorder(record){if(!record)return;try{if(record.mr.state!=='inactive')record.mr.stop();else stopped(record.stream)}catch{stopped(record.stream)}}
-function bindAudio(id,url){const el=$(id);el.pause();if(url)el.src=url;else{el.removeAttribute('src');el.load()}el.hidden=!url;}
+function bindAudio(id,url){const el=$(id);try{el.pause()}catch{}if(url)el.src=url;else{el.removeAttribute('src');try{el.load()}catch{}}el.hidden=!url;}
 function dropMain(){bindAudio('speech-audio','');if(mainAudio)URL.revokeObjectURL(mainAudio);mainAudio='';$('delete-speech').hidden=true}
 function clearAnswers(){for(const x of q)if(x.url)URL.revokeObjectURL(x.url);q=[];bindAudio('answer-audio','')}
 function pendingButtons(b){$('start').disabled=b;$('timer-only').textContent=b?'録音せずに始める（許可待ちをやめる）':'録音せずに始める'}
@@ -105,29 +116,30 @@ async function start(want){
  if(phase!=='setup'||want&&pending)return;
  if(!box.value.trim()&&!photo){set('start-status','原稿かポスター写真を一つ用意しよう。');return}
  if(mainAudio&&!confirm('新しい発表を始めると、前の録音は消えます。始めますか？'))return;
- audioReady();const token=++serial;pending=want?token:0;pendingButtons(want);
+ audioReady();const token=++serial;if(!want)cancelPendingMic('cancelled');pending=want?token:0;pendingButtons(want);
  const job={token,t0:0,mark:0,record:null,final:false};let notice='';
  if(want){
-  set('start-status','マイクの許可を待っています。');
+  set('start-status','マイクの許可を待っています。つながらないときは、約10秒で録音なしに切り替わります。');
   try{
-   const stream=await mic();if(token!==serial||phase!=='setup'){stopped(stream);return}
+   const stream=await requestMic();if(token!==serial||phase!=='setup'){stopped(stream);return}
    job.record=startRecorder(stream,blob=>{
     if(serial!==job.token||document.visibilityState==='unloaded')return;
     if(blob?.size){mainAudio=URL.createObjectURL(blob);bindAudio('speech-audio',mainAudio);$('delete-speech').hidden=false;set('speech-status','再生ボタンで聞き直せます。録音：'+clock(job.final?job.duration:performance.now()-job.t0));}
     else set('speech-status','録音を保存できませんでした。');
     if(!job.final)set('mic-status','録音は終了しました。タイマーは続いています。');
    });
-  }catch{notice='マイクを使えないため、タイマーだけで練習します。'}
+  }catch(error){notice=error.message==='mic-timeout'?'マイクにつながらなかったので、録音なしで練習します。':'マイクを使えないため、タイマーだけで練習します。'}
  }else notice='録音なしで練習中';
  if(token!==serial||phase!=='setup')return;
  pending=0;pendingButtons(false);dropMain();clearAnswers();
- PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();
+ const previous=reviewJob;reviewJob=null;
  focusPurpose=$('purpose').value;job.reference=focusPurpose==='read'?box.value.trim():'';
  job.t0=performance.now();run=job;
  set('start-status','');set('time','0:00');set('mic-status',job.record?'● 録音中':notice);
  set('readable',box.value.trim()||'原稿はありません。ポスターを見て話そう。');
  $('readable').scrollTop=0;layout(photo?'both':'text');
- view('practice');if(job.record)PresentationMatch.listen(job);job.timer=setInterval(tick,95);
+ view('practice');job.timer=setInterval(tick,95);
+ safeMatch('retire',previous);safeMatch('reset');if(job.record)safeMatch('listen',job);
 }
 function tick(){
  if(!run)return;
@@ -144,11 +156,11 @@ function finish(auto,limited){
  set('elapsed',clock(job.duration));set('stop-reason',auto?'4分30秒になったので、発表を終了しました。':'発表を終了しました。');
  if(!mainAudio)set('speech-status',job.record?'録音を用意しています…':'今回は録音がありません。');
  set('review-note',focusPurpose==='poster'?'原稿と同じ言い方でなくて大丈夫です。時間と、説明が伝わったかを振り返ろう。':resultNote);
- reviewJob=job;PresentationMatch.finish(job);endRecorder(job.record);
- initQuestions();view('result');
+ reviewJob=job;safeMatch('finish',job);endRecorder(job.record);
+ view('result');initQuestions();
 }
 $('start').onclick=()=>start(true);$('timer-only').onclick=()=>start(false);$('stop').onclick=()=>finish(false);$('retry').onclick=()=>{set('start-status',mainAudio?'次の発表を始めると、前の録音は消えます。':'');view('setup')};
-$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。');const ref=reviewJob?.reference||'';PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();PresentationMatch.finish({reference:ref})}};
+$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。');const ref=reviewJob?.reference||'';safeMatch('retire',reviewJob);reviewJob=null;safeMatch('reset');safeMatch('finish',{reference:ref})}};
 const banks=window.PRACTICE_QUESTIONS, kinds=['発表の内容をたしかめる','理由やわけを説明する','別の立場から考える'];
 function pool(i){const type=$('category').value;return banks[i].filter(x=>x[1]==='all'||x[1]===type)}
 function pick(i,except){const choices=pool(i).filter(x=>x[0]!==except);const set=choices.length?choices:pool(i);return set[Math.floor(Math.random()*set.length)][0]}
@@ -185,7 +197,7 @@ $('answer-start').onclick=async()=>{
  $('answer-audio').pause();if(window.speechSynthesis)window.speechSynthesis.cancel();
  const job={record:null,dead:false};answering=job;answerButtons(true);set('answer-status','マイクの許可を待っています。');
  try{
-  const stream=await mic();if(answering!==job||job.dead||phase!=='result'){stopped(stream);return}
+  const stream=await requestMic();if(answering!==job||job.dead||phase!=='result'){stopped(stream);return}
   job.record=startRecorder(stream,blob=>{
    if(job.dead||answering!==job)return;
    clearTimeout(job.timer);answering=null;answerButtons(false);
@@ -195,14 +207,14 @@ $('answer-start').onclick=async()=>{
   job.start=performance.now();set('answer-status','● 録音中（最長1分）');job.timer=setTimeout(stopAnswer,60000);
  }catch{if(answering===job){answering=null;answerButtons(false);set('answer-status','マイクを使えません。声に出して答え、自分で振り返ろう。')}}
 };
-function stopAnswer(){if(!answering)return;const job=answering;clearTimeout(job.timer);if(job.record){endRecorder(job.record);set('answer-status','録音を用意しています…');}else{job.dead=true;answering=null;answerButtons(false);set('answer-status','録音をやめました。');}}
+function stopAnswer(){if(!answering)return;const job=answering;clearTimeout(job.timer);if(job.record){endRecorder(job.record);set('answer-status','録音を用意しています…');}else{job.dead=true;cancelPendingMic('cancelled');answering=null;answerButtons(false);set('answer-status','録音をやめました。');}}
 $('answer-stop').onclick=stopAnswer;
 $('answer-delete').onclick=()=>{if(guard()||!q[level]?.url||!confirm('答えの録音を消しますか？'))return;URL.revokeObjectURL(q[level].url);q[level].url='';renderQ();set('answer-status','答えの録音を消しました。')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 window.addEventListener('pagehide',()=>{
- serial++;pending=0;pendingButtons(false);
- PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();
- if(run){PresentationMatch.retire(run);clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
+ serial++;pending=0;cancelPendingMic('cancelled');pendingButtons(false);
+ safeMatch('retire',reviewJob);reviewJob=null;safeMatch('reset');
+ if(run){safeMatch('retire',run);clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
  if(answering){answering.dead=true;clearTimeout(answering.timer);endRecorder(answering.record);stopped(answering.record?.stream);answering=null}
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  clearPhoto();dropMain();clearAnswers();view('setup');
