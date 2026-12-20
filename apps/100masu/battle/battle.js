@@ -7,6 +7,9 @@ const draw=()=>crypto.getRandomValues(new Uint32Array(1))[0],token=()=>Array.fro
 const waitView=(m,canLeave=false)=>{$('wait-result').hidden=false;set('wait-text',m);$('round-leave').hidden=!canLeave};
 const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
 let life=0,side='',code='',peer=null,server=null,peers=new Map(),members=[],next=1,hostPhase='lobby',hostName='',myId=null,myToken='',opts={mode:'add',seconds:60},game=null,board=null,player=null,final=null,tickHandle=0,deadlineHandle=0,dialHandle=0,pingHandle=0,setupHandle=0,rosterHandle=0;
+let warningTimer=0;
+function clearWarning(){clearTimeout(warningTimer);warningTimer=0;$('rush-warning').hidden=true}
+function showWarning(){clearWarning();$('rush-warning').hidden=false;warningTimer=setTimeout(clearWarning,2800)}
 let offset=0,bestRTT=Infinity,admitted=false,finishedRound='',watch=false,online=false,localName='';
 const send=(c,m)=>{try{if(c?.open){c.send(m);return true}}catch{}return false};
 const broadcast=(m)=>{for(const p of members)if(p.conn)send(p.conn,m)};
@@ -16,7 +19,7 @@ const validOpts=(x)=>x&&Object.hasOwnProperty.call(E.modes,x.mode)&&E.durations.
 function view(id){for(const x of ['setup','lobby','round','result'])$(x).hidden=x!==id;try{window.scrollTo(0,0)}catch{}}
 function failSetup(s){reset();set('setup-message',s)}
 function reset(){
- ++life;clearInterval(tickHandle);clearInterval(pingHandle);[deadlineHandle,dialHandle,setupHandle,rosterHandle].forEach(clearTimeout);tickHandle=pingHandle=deadlineHandle=dialHandle=setupHandle=rosterHandle=0;
+ clearWarning();++life;clearInterval(tickHandle);clearInterval(pingHandle);[deadlineHandle,dialHandle,setupHandle,rosterHandle].forEach(clearTimeout);tickHandle=pingHandle=deadlineHandle=dialHandle=setupHandle=rosterHandle=0;
  if(peer){const old=peer;peer=null;try{old.destroy()}catch{}}
  server=null;peers=new Map();members=[];next=1;watch=false;online=false;game=board=player=final=null;myId=null;myToken='';code='';hostPhase='lobby';side='';admitted=false;finishedRound='';offset=0;bestRTT=Infinity;
  $('create').disabled=$('join-btn').disabled=false;set('setup-message','');view('setup')
@@ -151,8 +154,8 @@ $('begin').onclick=()=>{
 const hostNow=()=>NOW()+(side==='guest'?offset:0);
 const end=()=>game.startAt+game.seconds*1000;
 function enterRound(g,spectating){
- hostPhase='race';game=g;board=E.board(g.mode,g.seed);finishedRound='';final=null;watch=spectating;
- player=watch?null:{a:Array(E.COUNT).fill(null),i:0,seq:0,sent:0,done:false,dirty:false};
+ clearWarning();hostPhase='race';game=g;board=E.board(g.mode,g.seed);finishedRound='';final=null;watch=spectating;
+ player=watch?null:{a:Array(E.COUNT).fill(null),i:0,seq:0,sent:0,done:false,dirty:false,rush:E.rushGuard()};
  $('race-play').hidden=true;$('wait-result').hidden=true;set('round-title',E.modes[g.mode][0]+'・'+g.seconds+'秒');set('round-note','');
  if(player){buildTable();paint();}
  view('round');clearInterval(tickHandle);tickHandle=setInterval(tick,80);tick();
@@ -177,14 +180,16 @@ function paint(){
 function canAnswer(){return player&&hostPhase==='race'&&!player.done&&hostNow()>=game.startAt&&hostNow()<end()}
 function answer(j){
  if(!canAnswer()||player.i===E.COUNT)return;
- player.a[player.i]=board.problems[player.i].choices[j];player.i++;player.dirty=true;paint();push();
+ const q=board.problems[player.i],choice=q.choices[j];
+ if(player.rush(performance.now(),choice===q.answer))showWarning();
+ player.a[player.i]=choice;player.i++;player.dirty=true;paint();push();
 }
 function go(delta){if(!canAnswer())return;player.i=Math.max(0,Math.min(E.COUNT,player.i+delta));paint()}
 $('back').onclick=()=>go(-1);$('skip').onclick=()=>go(1);$('finish').onclick=()=>{if(canAnswer())lock();};
 document.addEventListener('keydown',e=>{if(!canAnswer()||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||!['1','2','3'].includes(e.key))return;e.preventDefault();answer(Number(e.key)-1)});
 function lock(){
  if(!player||player.done)return;
- player.done=true;player.dirty=true;$('race-play').hidden=true;
+ clearWarning();player.done=true;player.dirty=true;$('race-play').hidden=true;
  waitView('答えを送りました。結果を待っています。',side==='guest'&&!online);
  push(true);
 }
@@ -222,7 +227,7 @@ function completeRound(){
 const pct=p=>p.answered?(100*p.right/p.answered).toFixed(1).replace(/\.0$/,'')+'％':'—';
 function showResult(m){
  if(finishedRound===m.round)return;
- finishedRound=m.round;final=m;hostPhase='result';clearInterval(tickHandle);clearTimeout(dialHandle);set('round-note','');
+ clearWarning();finishedRound=m.round;final=m;hostPhase='result';clearInterval(tickHandle);clearTimeout(dialHandle);set('round-note','');
  const rows=m.rows,own=rows.find(p=>p.id===myId);
  set('my-result',own?'あなた：'+own.rank+'位・'+own.points+'点・正答率 '+pct(own)+(own.partial?'（届いた答えで集計）':''):'全 '+rows.length+' 人の結果');
  $('results').replaceChildren(...rows.map(p=>{

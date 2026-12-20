@@ -25,5 +25,15 @@ function score(b,a){let right=0,wrong=0;for(let i=0;i<COUNT;i++)if(a[i]!=null){i
 function compare(a,b){return b.points-a.points||b.right*Math.max(1,a.answered)-a.right*Math.max(1,b.answered)}
 // Earlier rank positions are needed for ties; decorate in order rather than mapping an undecorated array.
 function rankRows(r,b){const a=r.map(p=>({id:p.id,name:p.name,...score(b,p.answers),partial:!p.done})).sort((x,y)=>compare(x,y)||x.id-y.id);a.forEach((p,i)=>p.rank=i&&compare(p,a[i-1])===0?a[i-1].rank:i+1);return a}
-return {modes,LIMIT,COUNT,durations,board,validAnswers,score,compare,rankRows};
+function rushGuard(){
+ let history=[],last=-Infinity;
+ return (time,correct)=>{
+  history.push({time,wrong:!correct});if(history.length>10)history.shift();
+  const last3=history.slice(-3),wrong=history.filter(x=>x.wrong).length;
+  if(last3.length<3||time-last3[0].time>1000||time-last<8000||
+   !last3.some(x=>x.wrong)||wrong<2||wrong*10<3*history.length)return false;
+  last=time;return true;
+ };
+}
+return {rushGuard,modes,LIMIT,COUNT,durations,board,validAnswers,score,compare,rankRows};
 });
