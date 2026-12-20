@@ -3,9 +3,8 @@ const $=id=>document.getElementById(id), keys='nakano.poster.drafts.v1', plain=v
 const set=(id,value)=>{$(id).textContent=value}, newTag=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
 const clock=(ms)=>{const sec=Math.floor(Math.max(0,ms)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
 const stopped=stream=>{if(stream)for(const tr of stream.getTracks())tr.stop()};
-const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1, reviewJob=null;
+const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1;
 const resultNote='録音を聞いて、次に直したいことを一つ見つけよう。';
-const safeMatch=(method,...args)=>{try{window.PresentationMatch?.[method]?.(...args)}catch(e){console.warn('Presentation comparison unavailable',e)}};
 const schedule=[{ms:150000,n:1},{ms:210000,n:2},{ms:270000,n:3}];
 function view(p){phase=p;for(const id of ['setup','practice','result'])$(id).hidden=id!==p;try{window.scrollTo(0,0)}catch{}}
 function openDrafts(){
@@ -132,14 +131,12 @@ async function start(want){
  }else notice='録音なしで練習中';
  if(token!==serial||phase!=='setup')return;
  pending=0;pendingButtons(false);dropMain();clearAnswers();
- const previous=reviewJob;reviewJob=null;
- focusPurpose=$('purpose').value;job.reference=focusPurpose==='read'?box.value.trim():'';
+ focusPurpose=$('purpose').value;job.reference=box.value;
  job.t0=performance.now();run=job;
  set('start-status','');set('time','0:00');set('mic-status',job.record?'● 録音中':notice);
- set('readable',box.value.trim()||'原稿はありません。ポスターを見て話そう。');
+ set('readable',job.reference.trim()?job.reference:'原稿はありません。ポスターを見て話そう。');
  $('readable').scrollTop=0;layout(photo?'both':'text');
  view('practice');job.timer=setInterval(tick,95);
- safeMatch('retire',previous);safeMatch('reset');if(job.record)safeMatch('listen',job);
 }
 function tick(){
  if(!run)return;
@@ -156,11 +153,11 @@ function finish(auto,limited){
  set('elapsed',clock(job.duration));set('stop-reason',auto?'4分30秒になったので、発表を終了しました。':'発表を終了しました。');
  if(!mainAudio)set('speech-status',job.record?'録音を用意しています…':'今回は録音がありません。');
  set('review-note',focusPurpose==='poster'?'原稿と同じ言い方でなくて大丈夫です。時間と、説明が伝わったかを振り返ろう。':resultNote);
- reviewJob=job;safeMatch('finish',job);endRecorder(job.record);
+ set('review-script',job.reference);$('review-script-panel').hidden=!job.reference.trim();$('review-script').scrollTop=0;endRecorder(job.record);
  view('result');initQuestions();
 }
 $('start').onclick=()=>start(true);$('timer-only').onclick=()=>start(false);$('stop').onclick=()=>finish(false);$('retry').onclick=()=>{set('start-status',mainAudio?'次の発表を始めると、前の録音は消えます。':'');view('setup')};
-$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。');const ref=reviewJob?.reference||'';safeMatch('retire',reviewJob);reviewJob=null;safeMatch('reset');safeMatch('finish',{reference:ref})}};
+$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。')}};
 const banks=window.PRACTICE_QUESTIONS, kinds=['発表の内容をたしかめる','理由やわけを説明する','別の立場から考える'];
 function pool(i){const type=$('category').value;return banks[i].filter(x=>x[1]==='all'||x[1]===type)}
 function pick(i,except){const choices=pool(i).filter(x=>x[0]!==except);const set=choices.length?choices:pool(i);return set[Math.floor(Math.random()*set.length)][0]}
@@ -180,21 +177,13 @@ $('replace-q').onclick=()=>{
  if(guard())return;const a=q[level];if(a.url&&!confirm('質問を変えると、この質問の録音は消えます。変えますか？'))return;
  if(a.url)URL.revokeObjectURL(a.url);const next=pick(level,a.text);q[level]={text:next,url:'',rating:null,duration:0};renderQ();
 };
-$('read-q').onclick=()=>{
- if(guard())return;
- try{
-  const sp=window.speechSynthesis,voice=sp.getVoices().find(v=>v.localService===true&&/^ja\b/i.test(v.lang));
-  if(!voice){set('answer-status','この端末では、端末内の日本語読み上げが使えません。画面を見てね。');return}
-  const u=new SpeechSynthesisUtterance(q[level].text);u.voice=voice;u.lang='ja-JP';u.rate=.92;sp.cancel();sp.speak(u);
- }catch{set('answer-status','この端末では読み上げを使えません。')}
-};
 function answerButtons(b){
  $('answer-start').disabled=b;$('answer-stop').hidden=!b;$('retry').disabled=b;
- $('replace-q').disabled=b;$('read-q').disabled=b;$('answer-delete').disabled=b;document.querySelectorAll('[data-level]').forEach(el=>el.disabled=b);
+ $('replace-q').disabled=b;$('answer-delete').disabled=b;document.querySelectorAll('[data-level]').forEach(el=>el.disabled=b);
 }
 $('answer-start').onclick=async()=>{
  if(guard())return;const a=q[level];if(a.url&&!confirm('新しく録音すると前の答えの録音が消えます。始めますか？'))return;
- $('answer-audio').pause();if(window.speechSynthesis)window.speechSynthesis.cancel();
+ $('answer-audio').pause();
  const job={record:null,dead:false};answering=job;answerButtons(true);set('answer-status','マイクの許可を待っています。');
  try{
   const stream=await requestMic();if(answering!==job||job.dead||phase!=='result'){stopped(stream);return}
@@ -213,10 +202,10 @@ $('answer-delete').onclick=()=>{if(guard()||!q[level]?.url||!confirm('答えの�
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 window.addEventListener('pagehide',()=>{
  serial++;pending=0;cancelPendingMic('cancelled');pendingButtons(false);
- safeMatch('retire',reviewJob);reviewJob=null;safeMatch('reset');
- if(run){safeMatch('retire',run);clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
+ if(run){clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
  if(answering){answering.dead=true;clearTimeout(answering.timer);endRecorder(answering.record);stopped(answering.record?.stream);answering=null}
- if(window.speechSynthesis)window.speechSynthesis.cancel();
+ 
+ set('review-script','');$('review-script-panel').hidden=true;
  clearPhoto();dropMain();clearAnswers();view('setup');
 });
 })();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'"><title>発表練習トレーナー</title><link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css?v=1.1"><script defer src="questions.js?v=1"></script><script defer src="match.js?v=1.1.1"></script><script defer src="app.js?v=1.1.1"></script></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>発表練習トレーナー</title><link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css?v=1.2"><script defer src="questions.js?v=1"></script><script defer src="app.js?v=1.2"></script></head>
 <body><header><div class="wrap mast"><a href="../../">← NAKANO LAB.</a><span>国語 / 発表</span></div></header>
 <main class="wrap">
 <section id="setup">
@@ -16,7 +16,6 @@
 <label for="category">発表の種類（質問をえらぶため）</label><select id="category"><option value="all">おまかせ</option><option value="opinion">意見・提案</option><option value="report">調べたこと・報告</option><option value="experience">体験・紹介</option></select>
 </div></div>
 <div class="card start-card"><p>目安は <strong>2分30秒</strong>。3分30秒にもベルが鳴り、4分30秒で自動で止まります。</p>
-<div id="local-recognition-option" hidden><button type="button" id="local-recognition">端末内の音声認識を使う</button><span class="small" id="local-recognition-status" role="status"></span></div>
 <p class="small">練習中は画面を閉じたりロックしたりしないでね。</p>
 <div class="actions"><button id="start" class="primary">発表開始</button><button id="timer-only">録音せずに始める</button></div><p id="start-status" class="small" role="status"></p></div>
 </section>
@@ -31,25 +30,17 @@
 <section id="result" hidden><div class="card"><p class="eyebrow">発表のふりかえり</p><h2>発表時間 <strong id="elapsed">0:00</strong></h2><p id="stop-reason" role="status"></p>
 <label for="speech-audio">発表の録音</label><audio id="speech-audio" controls preload="metadata" hidden></audio><p id="speech-status" class="small" role="status"></p>
 <div class="actions"><button id="delete-speech" hidden>録音を消す</button><button id="retry" class="primary">もう一度練習する</button></div>
+<section id="review-script-panel" aria-labelledby="review-script-title" hidden>
+<h3 id="review-script-title"><ruby>発表原稿<rt>はっぴょうげんこう</rt></ruby></h3>
+<p id="review-script" class="script-font" tabindex="0"></p>
+</section>
 <p id="review-note"></p></div>
-<div id="compare-panel" class="card" hidden>
-<h2><ruby>原稿<rt>げんこう</rt></ruby>との<ruby>一致率<rt>いっちりつ</rt></ruby>（<ruby>参考<rt>さんこう</rt></ruby>）</h2>
-<p class="small">点数ではありません。漢字の読み方や聞き取りがちがうことがあります。録音でもたしかめよう。</p>
-<label for="match-input">話したことば（入力・はりつけ）</label>
-<textarea id="match-input" class="script-font" rows="4" maxlength="4800" autocomplete="off" spellcheck="false" placeholder="録音を聞いて、話したことばを入れよう"></textarea>
-<div class="actions"><button id="match-run" type="button">原稿とくらべる</button></div>
-<p id="match-status" role="status"></p>
-<div id="match-diff" hidden><strong id="match-diff-label"></strong><div class="match-grid">
-<div><strong>原稿</strong><p id="match-script" class="script-font"></p></div>
-<div><strong>話したことば</strong><p id="match-heard" class="script-font"></p></div></div></div>
-<details class="small"><summary>どのようにくらべるの？</summary>空白や句読点は数えません。表記がちがうときは、漢字を辞書の読み方に直してくらべます。原稿を話したことばに直すのに必要な最小の文字変更（抜け・追加・置きかえ）の数を、原稿の文字数で割り、100％から引きます。0％未満は0％です。</details>
-</div>
 <div class="card"><h2>想定質問の練習</h2><p class="small">3つのレベルから1問ずつ。合わないときは、ほかの質問にできます。</p>
 <div id="q-tabs" class="actions"><button data-level="0">レベル1</button><button data-level="1">レベル2</button><button data-level="2">レベル3</button></div>
 <p class="eyebrow" id="q-kind"></p><p id="question" class="script-font" aria-live="polite"></p>
-<div class="actions"><button id="replace-q">ほかの質問にする</button><button id="read-q">質問を読み上げる</button></div>
+<div class="actions"><button id="replace-q">ほかの質問にする</button></div>
 <div class="actions"><button id="answer-start" class="primary">答えを録音する</button><button id="answer-stop" hidden>録音を止める</button><button id="answer-delete" hidden>答えの録音を消す</button></div>
 <audio id="answer-audio" controls preload="metadata" hidden></audio><p class="small" id="answer-status" role="status"></p>
 <p>自分でふりかえろう</p><div id="self" class="actions"><button data-rating="0">答えられた</button><button data-rating="1">もう少し考えたい</button><button data-rating="2">分からなかった</button></div>
 </div></section>
-</main><footer>発表練習トレーナー Ver.1.1.1 ／ おすすめ：iPadを横向きに</footer></body></html>
+</main><footer>発表練習トレーナー Ver.1.2 ／ おすすめ：iPadを横向きに</footer></body></html>
