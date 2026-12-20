@@ -39,12 +39,15 @@ function show(next){page=next;for(const p of ['setup','lobby','game'])$(p).hidde
 const label=r=>r==='random'?'ランダム':(symbols[r[0]]||'')+'3を持つ人';
 function setupRules(r){r=E.normalizeRules(r);$('start-rule').value=r.start;for(const [k] of options)$('r-'+k).checked=!!r[k];dependencies();}
 function rawRules(){return Object.assign({start:$('start-rule').value},Object.fromEntries(options.map(([k])=>[k,$('r-'+k).checked])));}
-function activeRules(){const r=rawRules();for(const [k] of options)if($('r-'+k).disabled)r[k]=false;return r;}
+const choosesCheat=()=>mode==='cpu'&&$('cpu-strength').value==='hospitality';
+function activeRules(){const r=rawRules();for(const [k] of options)if($('r-'+k).disabled)r[k]=false;if(choosesCheat())r.joker=true;return r;}
 let soloHospitality=false, normalStrength=regularLevel(stored.strength);
 function dependencies(){
  $('hospitality-option').hidden=mode!=='cpu';$('hospitality-option').disabled=mode!=='cpu';
  $('hospitality-help').hidden=mode!=='cpu'||$('cpu-strength').value!=='hospitality';
  const r=rawRules(), multiple=Number($('rounds').value)>1;
+ if(choosesCheat())r.joker=true;
+ $('r-joker').closest('label').hidden=choosesCheat();
  for(const [k] of options)$('r-'+k).disabled=(['jokerFinish','spadeCounter'].includes(k)&&!r.joker)||(k==='eightFinish'&&!r.eightCut)||(k==='sequenceEightCut'&&(!r.eightCut||!r.sequences))||(k==='sequenceRevolution'&&!r.sequences)||(['capitalFall','exchange','gekokujo'].includes(k)&&!multiple);
  const max=Number($('seats').value);for(const o of $('humans').options)o.disabled=Number(o.value)>max;
  if(Number($('humans').value)>max)$('humans').value=String(max);
@@ -131,7 +134,7 @@ function names(total,human,nicks){
 function newSeries(cfg,nicks){
  series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:cfg.human===1?level(cfg.strength):regularLevel(cfg.strength),lastPaper:null,lastYield:null,rules:cfg.rules,
   points:Array(cfg.total).fill(0),counted:false};
- state=E.create(series.names,series.rules);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
+ state=E.create(series.names,series.rules,Math.random,null,!room&&series.human===1&&series.strength==='hospitality');selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
 function toNext(){
  if(!series||!state||state.phase!=='done'||(roomInfo&&!roomInfo.ready))return;
@@ -139,7 +142,7 @@ function toNext(){
  if(series.round>=series.limit){
   return newSeries({total:series.names.length,human:series.human,limit:series.limit,strength:series.strength,rules:series.rules},series.names);
  }
- series.round++;series.counted=false;series.lastPaper=null;series.lastYield=null;state=E.create(series.names,series.rules,Math.random,prev);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
+ series.round++;series.counted=false;series.lastPaper=null;series.lastYield=null;state=E.create(series.names,series.rules,Math.random,prev,!room&&series.human===1&&series.strength==='hospitality');selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
 function wrap(who,msg){return {game:E.view(state,who),set:series.id,round:series.round,limit:series.limit,points:series.points.slice(),human:series.human,strength:series.strength,paper:series.lastPaper,error:msg||''}}
 function refresh(){

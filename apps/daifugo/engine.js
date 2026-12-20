@@ -16,10 +16,29 @@ const fail=error=>({ok:false,error});
 const out=o=>({ok:true,...o});
 const clone=a=>a.slice();
 function normalizeRules(r){const o={...DEFAULT_RULES};if(r&&typeof r==='object'){if(starts.includes(r.start))o.start=r.start;for(const k of Object.keys(o))if(k!=='start'&&typeof r[k]==='boolean')o[k]=r[k];}return o;}
-function create(players,rules,rng=Math.random,previous=null){
+// Apply only to a solo cheat deal, after any rank exchange and before the opening seat is chosen.
+function favorDeal(hands,deck,seat,start){
+ const targets=[[3,c=>rank(c)===5],[1,c=>rank(c)===11],[1,c=>rank(c)===12],[1,c=>c==='X']];
+ for(const [needed,match] of targets){
+  for(let n=hands[seat].filter(match).length;n<needed;n++){
+   const incoming=deck.find(c=>match(c)&&!hands[seat].includes(c));
+   const donor=hands.findIndex(h=>h.includes(incoming));
+   const kept=new Set([start,...targets.flatMap(([minimum,hasRank])=>hands[seat].filter(hasRank).slice(0,minimum))]);
+   const position=hands[seat].findIndex(c=>!kept.has(c));
+   if(donor<0||position<0)throw new Error('Cannot complete the cheat deal');
+   const outgoing=hands[seat][position];
+   hands[seat][position]=incoming;
+   hands[donor][hands[donor].indexOf(incoming)]=outgoing;
+  }
+ }
+ hands.forEach(h=>h.sort(sort));
+}
+const triggersRevolution=(rules,p)=>p.n>=4&&(p.kind==='group'&&rules.revolution||p.kind==='sequence'&&rules.sequenceRevolution);
+function create(players,rules,rng=Math.random,previous=null,soloCheat=false){
  let names=Array.isArray(players)?players.map((p,i)=>typeof p==='string'&&p.trim()?p.trim().slice(0,24):'プレイヤー'+(i+1)):Array.from({length:players},(_,i)=>'プレイヤー'+(i+1));
  if(names.length<2||names.length>4)throw new RangeError('2–4 seats required');
  rules=normalizeRules(rules);
+ if(soloCheat===true)rules.joker=true;
  const deck=ALL.slice();if(rules.joker)deck.push('X');
  for(let i=deck.length-1;i>0;i--){let j=Math.min(i,Math.max(0,Math.floor(rng()*(i+1))));[deck[i],deck[j]]=[deck[j],deck[i]];}
  const hands=names.map(()=>[]);
@@ -39,8 +58,9 @@ function create(players,rules,rng=Math.random,previous=null){
    exchange(order[0],order[order.length-1],names.length===4?2:1);
    if(names.length===4)exchange(order[1],order[2],1);
  }else if(previous&&(previous.gekokujou||previous.gekokujo))exchanges.push('下剋上のため、前の順位をリセット');
+ if(soloCheat===true)favorDeal(hands,deck,0,rules.start);
  const requiredCard=rules.start==='random'?null:rules.start,turn=requiredCard?hands.findIndex(h=>h.includes(requiredCard)):offset;
- return {rules,players:names.map((name,i)=>({name,count:hands[i].length,status:'playing',place:null})),hands,table:[],tablePattern:null,lastSeat:null,turn,phase:'play',selectCount:0,requiredCard,revolution:false,jackBack:false,lockedSuits:[],passed:[],ranking:[],finished:[],fouled:[],log:[names[turn]+'からスタート',...exchanges],version:0,pending:null,previousTop:order?order[0]:null,previousBottom:order?order[order.length-1]:null,gekokujo:false,gekokujou:false,fallen:[],direction:1};
+ return {rules,...(soloCheat===true?{cheatSeat:0}:{}),players:names.map((name,i)=>({name,count:hands[i].length,status:'playing',place:null})),hands,table:[],tablePattern:null,lastSeat:null,turn,phase:'play',selectCount:0,requiredCard,revolution:false,jackBack:false,lockedSuits:[],passed:[],ranking:[],finished:[],fouled:[],log:[names[turn]+'からスタート',...exchanges],version:0,pending:null,previousTop:order?order[0]:null,previousBottom:order?order[order.length-1]:null,gekokujo:false,gekokujou:false,fallen:[],direction:1};
 }
 function patterns(cards,rules){
  const n=cards.length,raw=cards.filter(c=>c!=='X'), rs=raw.map(rank).sort((a,b)=>a-b), patternSuits=raw.map(suit).sort(), hasJoker=raw.length!==n;
@@ -77,7 +97,9 @@ function check(s,seat,action){
  const matching=all.filter(p=>counter||(!table||p.kind===table.kind&&p.n===table.n&&weight(p.rank,rev)>weight(table.rank,rev))&&matchesLock(p,s.lockedSuits));
  if(!matching.length)return fail('場に合う、より強いカードを出してください。');
  matching.sort((a,b)=>weight(a.rank,rev)-weight(b.rank,rev));
- const p=matching[0], cuts=s.rules.eightCut&&(p.kind==='sequence'?s.rules.sequenceEightCut&&p.rank<=5&&p.rank+p.n>5:p.rank===5);
+ const p=matching[0];
+ if(Number.isInteger(s.cheatSeat)&&seat!==s.cheatSeat&&triggersRevolution(s.rules,p))return fail('チートモードではCPUは革命を起こせません。');
+ const cuts=s.rules.eightCut&&(p.kind==='sequence'?s.rules.sequenceEightCut&&p.rank<=5&&p.rank+p.n>5:p.rank===5);
  // Finish evaluated using order BEFORE the cards' revolution or jack-back effects.
  const foul=cards.length===hand.length&&(s.rules.jokerFinish&&cards.includes('X')||
   s.rules.strongestFinish&&(cards.some(c=>c!=='X'&&rank(c)===(rev?0:12))||p.kind==='sequence'&&(rev?p.rank===0:p.rank+p.n===13))||
@@ -146,7 +168,7 @@ function dispatch(s,seat,action){
  if(r.suitLock&&!t.counter&&!s.lockedSuits.length&&previous&&previous.suits.length===previous.n&&p.suits.length===p.n&&previous.suits.join()===p.suits.join()){
   s.lockedSuits=p.suits.slice();log(s,'マークしばり');
  }
- if(cards.length>=4&&(r.revolution&&p.kind==='group'||r.sequenceRevolution&&p.kind==='sequence')){s.revolution=!s.revolution;log(s,s.revolution?'革命！':'革命返し！');}
+ if(triggersRevolution(r,p)){s.revolution=!s.revolution;log(s,s.revolution?'革命！':'革命返し！');}
  if(r.jackBack&&countRank(cards,'J')){s.jackBack=!s.jackBack;log(s,'11バック！');}
  if(r.reverse9&&countRank(cards,'9')){s.direction=-s.direction;log(s,'9リバース！');}
  if(t.counter)log(s,'スペ3返し！');
@@ -165,7 +187,7 @@ function dispatch(s,seat,action){
  return out({});
 }
 function view(s,seat){return {
- rules:{...s.rules},players:s.players.map(p=>({...p})),hand:Number.isInteger(seat)&&s.hands[seat]?clone(s.hands[seat]):[],
+ rules:{...s.rules},...(Number.isInteger(s.cheatSeat)?{cheatSeat:s.cheatSeat}:{}),players:s.players.map(p=>({...p})),hand:Number.isInteger(seat)&&s.hands[seat]?clone(s.hands[seat]):[],
  table:clone(s.table),tablePattern:s.tablePattern?{...s.tablePattern,suits:clone(s.tablePattern.suits)}:null,
  lastSeat:s.lastSeat,turn:s.turn,phase:s.phase,selectCount:s.selectCount,requiredCard:s.requiredCard,
  revolution:s.revolution,jackBack:s.jackBack,lockedSuits:clone(s.lockedSuits),passed:clone(s.passed),ranking:clone(s.ranking),log:clone(s.log),version:s.version,gekokujo:s.gekokujo,gekokujou:s.gekokujo,direction:s.direction,
