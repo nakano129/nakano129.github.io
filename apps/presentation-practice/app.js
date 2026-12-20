@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), keys='nakano.poster.drafts.v1', plain=v
 const set=(id,value)=>{$(id).textContent=value}, newTag=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
 const clock=(ms)=>{const sec=Math.floor(Math.max(0,ms)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
 const stopped=stream=>{if(stream)for(const tr of stream.getTracks())tr.stop()};
-const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1;
+const box=$('script');let photo='', photoSeq=0, run=null, answering=null, pending=0, serial=0, mainAudio='', phase='setup', level=0, q=[], focusPurpose='read', ac=null, textSize=30, zoom=1, reviewJob=null;
 const resultNote='録音を聞いて、次に直したいことを一つ見つけよう。';
 const schedule=[{ms:150000,n:1},{ms:210000,n:2},{ms:270000,n:3}];
 function view(p){phase=p;for(const id of ['setup','practice','result'])$(id).hidden=id!==p;window.scrollTo(0,0)}
@@ -121,12 +121,13 @@ async function start(want){
  }else notice='録音なしで練習中';
  if(token!==serial||phase!=='setup')return;
  pending=0;pendingButtons(false);dropMain();clearAnswers();
- focusPurpose=$('purpose').value;
+ PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();
+ focusPurpose=$('purpose').value;job.reference=focusPurpose==='read'?box.value.trim():'';
  job.t0=performance.now();run=job;
  set('start-status','');set('time','0:00');set('mic-status',job.record?'● 録音中':notice);
  set('readable',box.value.trim()||'原稿はありません。ポスターを見て話そう。');
  $('readable').scrollTop=0;layout(photo?'both':'text');
- view('practice');job.timer=setInterval(tick,95);
+ view('practice');if(job.record)PresentationMatch.listen(job);job.timer=setInterval(tick,95);
 }
 function tick(){
  if(!run)return;
@@ -142,12 +143,12 @@ function finish(auto,limited){
  job.duration=limited??Math.min(270000,performance.now()-job.t0);
  set('elapsed',clock(job.duration));set('stop-reason',auto?'4分30秒になったので、発表を終了しました。':'発表を終了しました。');
  if(!mainAudio)set('speech-status',job.record?'録音を用意しています…':'今回は録音がありません。');
- endRecorder(job.record);
- set('review-note',focusPurpose==='poster'?'原稿と同じ言い方でなくて大丈夫です。時間と、説明が伝わったかを振り返ろう。':resultNote+' この版では音声認識・一致率の表示は行いません。');
+ set('review-note',focusPurpose==='poster'?'原稿と同じ言い方でなくて大丈夫です。時間と、説明が伝わったかを振り返ろう。':resultNote);
+ reviewJob=job;PresentationMatch.finish(job);endRecorder(job.record);
  initQuestions();view('result');
 }
 $('start').onclick=()=>start(true);$('timer-only').onclick=()=>start(false);$('stop').onclick=()=>finish(false);$('retry').onclick=()=>{set('start-status',mainAudio?'次の発表を始めると、前の録音は消えます。':'');view('setup')};
-$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。')}};
+$('delete-speech').onclick=()=>{if(confirm('発表の録音を消しますか？')){dropMain();set('speech-status','録音を消しました。');const ref=reviewJob?.reference||'';PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();PresentationMatch.finish({reference:ref})}};
 const banks=window.PRACTICE_QUESTIONS, kinds=['発表の内容をたしかめる','理由やわけを説明する','別の立場から考える'];
 function pool(i){const type=$('category').value;return banks[i].filter(x=>x[1]==='all'||x[1]===type)}
 function pick(i,except){const choices=pool(i).filter(x=>x[0]!==except);const set=choices.length?choices:pool(i);return set[Math.floor(Math.random()*set.length)][0]}
@@ -200,7 +201,8 @@ $('answer-delete').onclick=()=>{if(guard()||!q[level]?.url||!confirm('答えの�
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 window.addEventListener('pagehide',()=>{
  serial++;pending=0;pendingButtons(false);
- if(run){clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
+ PresentationMatch.retire(reviewJob);reviewJob=null;PresentationMatch.reset();
+ if(run){PresentationMatch.retire(run);clearInterval(run.timer);endRecorder(run.record);stopped(run.record?.stream);run=null}
  if(answering){answering.dead=true;clearTimeout(answering.timer);endRecorder(answering.record);stopped(answering.record?.stream);answering=null}
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  clearPhoto();dropMain();clearAnswers();view('setup');
