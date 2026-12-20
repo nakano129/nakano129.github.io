@@ -46,3 +46,5 @@ kbd{display:inline-grid;place-items:center;min-width:1.35em;padding:.08em .2em;b
 .question-actions button:disabled{opacity:.55;cursor:default}
 .choice[aria-pressed=true]{background:#e5f3fc;border:2px solid #2e7196}
 #expression.ready{font-size:clamp(1.03rem,4vw,1.75rem);letter-spacing:0;line-height:1.3;margin:8px 0}
+
+.race-entry{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .8rem;border:2px solid #225769;border-radius:.7rem;background:#e5f6f6;color:#143a49;text-decoration:none;font-weight:800}.race-entry:hover,.race-entry:focus-visible{text-decoration:underline}

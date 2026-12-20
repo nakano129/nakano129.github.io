@@ -1,0 +1,27 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>50マス計算｜時間対戦</title><link rel="stylesheet" href="../style.css?v=50-2"><link rel="stylesheet" href="battle.css?v=1"><script defer src="../../net-common/peerjs.min.js"></script><script defer src="engine.js?v=1"></script><script defer src="battle.js?v=1"></script></head>
+<body><header class="mast"><div class="shell"><a href="../">← 50マス計算</a><span>算数｜時間対戦</span></div></header><main class="shell">
+<section id="setup" class="race-panel"><h1>50マス計算　時間対戦</h1><p>同じ問題を、同じ時間で解きます。<strong>正解＋1点、まちがい−1点、答えなかった問題は0点。</strong> 得点が同じなら正答率で決まります。</p>
+<div class="race-setup"><div><h2>部屋を作る</h2><label for="host-name">ニックネーム</label><input id="host-name" maxlength="16" autocomplete="off" placeholder="例：きつね">
+<label id="watch-label"><input id="watch-only" type="checkbox"> 出題だけする（先生用）</label>
+<button id="create" type="button" class="primary">6けたの部屋を作る</button></div>
+<form id="join"><h2>部屋に入る</h2><label for="guest-name">ニックネーム</label><input id="guest-name" maxlength="16" autocomplete="off" placeholder="例：うさぎ">
+<label for="code">6けたの部屋番号</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" required pattern="[0-9]{6}">
+<button id="join-btn" type="submit" class="primary">部屋に入る</button></form></div>
+<p class="race-msg" id="setup-message" role="status"></p><p class="hint">開始まで最大40人。大人数のときはパソコンで部屋を作り、結果が出るまで閉じないでください。本名ではなくニックネームを使ってください。通常の練習記録とは別です。</p></section>
+<section id="lobby" hidden class="race-panel"><h2>対戦の待ち合わせ</h2><p>部屋番号 <strong id="room-code"></strong></p><p><strong id="count"></strong> 人 <span id="lobby-summary"></span></p>
+<div id="room-options" hidden class="race-options"><label for="operation">計算の種類</label><select id="operation"><option value="add">足し算</option><option value="sub">引き算</option><option value="mul">掛け算</option><option value="div">割り算</option></select>
+<label for="duration">時間</label><select id="duration"><option>30</option><option selected>60</option><option>90</option><option>120</option></select><span>秒</span>
+<button id="begin" class="primary" type="button" disabled>ゲーム開始</button></div>
+<ul id="roster"></ul><p id="room-message" class="race-msg" role="status"></p><button id="leave" type="button" class="quiet">部屋を出る</button></section>
+<section id="round" hidden><div class="race-panel race-bar"><h2 id="round-title"></h2><strong id="timer"></strong><span id="round-note" role="status"></span></div>
+<div id="race-play" hidden class="play-layout">
+<div class="worksheet"><table id="board" aria-label="50マスの進み具合"></table></div>
+<div class="question"><p id="progress"></p><div id="expression" aria-live="polite" aria-atomic="true"></div><div class="choices" id="choices" aria-label="選択肢"></div>
+<div class="question-actions"><button id="back" class="quiet" type="button">← 1マス戻る</button><button id="skip" class="quiet" type="button">とばす →</button><button id="finish" class="primary" type="button" hidden>答えを出す</button></div>
+<p class="hint">タップ、またはキーボードの 1・2・3。正解は対戦後に確認できます。</p></div></div>
+<div id="wait-result" class="race-panel" hidden><p id="wait-text" role="status"></p><button id="round-leave" type="button" class="quiet" hidden>待ち合わせに戻る</button></div></section>
+<section id="result" class="race-panel" hidden><h2>対戦の結果</h2><p id="my-result"></p><p class="hint">得点が同じときは、正答率が高い人が上。同じ得点・正答率なら同じ順位です。</p>
+<div class="race-ranking"><table><thead><tr><th>順位</th><th>名前</th><th>得点</th><th>正答率</th><th>解答数</th><th>正解</th><th>まちがい</th></tr></thead><tbody id="results"></tbody></table></div>
+<details id="review" hidden><summary>まちがえた問題を見直す</summary><ol id="mistakes"></ol></details>
+<div class="actions"><button id="again" type="button" class="primary" hidden>同じ部屋でもう一度</button><button id="result-leave" type="button" class="quiet">部屋を出る</button></div></section>
+</main></body></html>
