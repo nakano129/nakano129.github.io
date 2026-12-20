@@ -24,13 +24,15 @@ const options=[
  ['exchange','カード交換','2回戦目から、順位に応じて強い札と弱い札を自動で交換する。']
 ];
 const symbols={S:'♠',H:'♥',D:'♦',C:'♣'}, ranks=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+const strengths={easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+const level=v=>Object.prototype.hasOwnProperty.call(strengths,v)?v:'normal';
 const read=k=>{try{return localStorage.getItem('nakano.daifugo.'+k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem('nakano.daifugo.'+k,v)}catch{}};
 const mk=(tag,s,cls)=>{const n=document.createElement(tag);if(s!=null)n.textContent=s;if(cls)n.className=cls;return n};
 function settingsFromDevice(){try{return JSON.parse(read('setup'))||{}}catch{return {}}}
 const stored=settingsFromDevice();
 let mode='cpu', room=null, roomInfo=null, state=null, packet=null, live=null, series=null, seat=0,
- selected=new Set(), sort=read('sort')||'low', sound=read('sound')!=='off', ac=null, turnTrack=false, heard='', busy=false,
+ selected=new Set(), sort=read('sort')||'low', sound=read('sound')!=='off', ac=null, turnTrack=false, heard='', busy=false,paperBuffer=null,
  pending=0, cpuTimer=0, startedRequest=0, setSerial=0, page='setup', error='';
 function show(next){page=next;for(const p of ['setup','lobby','game'])$(p).hidden=p!==next;}
 const label=r=>r==='random'?'ランダム':(symbols[r[0]]||'')+'3を持つ人';
@@ -42,23 +44,25 @@ function dependencies(){
  for(const [k] of options)$('r-'+k).disabled=(['jokerFinish','spadeCounter'].includes(k)&&!r.joker)||(k==='eightFinish'&&!r.eightCut)||(k==='sequenceEightCut'&&(!r.eightCut||!r.sequences))||(k==='sequenceRevolution'&&!r.sequences)||(['capitalFall','exchange','gekokujo'].includes(k)&&!multiple);
  const max=Number($('seats').value);for(const o of $('humans').options)o.disabled=Number(o.value)>max;
  if(Number($('humans').value)>max)$('humans').value=String(max);
+ $('cpu-strength-wrap').hidden=mode==='join'||(mode==='host'&&Number($('humans').value)===max);
 }
 for(const [id,title,desc] of options){const l=mk('label',null,'rule'), input=mk('input');input.type='checkbox';input.id='r-'+id;const s=mk('span');s.append(mk('strong',title),mk('small',desc));l.append(input,s);$('options').append(l)}
 if([2,3,4].includes(stored.seats))$('seats').value=stored.seats;
 if([1,2,3,4,5].includes(stored.rounds))$('rounds').value=stored.rounds;
 if([2,3,4].includes(stored.humans))$('humans').value=stored.humans;
+$('cpu-strength').value=level(stored.strength);
 setupRules(stored.rules||E.DEFAULT_RULES);
-function persist(){save('setup',JSON.stringify({seats:Number($('seats').value),rounds:Number($('rounds').value),humans:Number($('humans').value),rules:rawRules()}));}
+function persist(){save('setup',JSON.stringify({seats:Number($('seats').value),rounds:Number($('rounds').value),humans:Number($('humans').value),strength:level($('cpu-strength').value),rules:rawRules()}));}
 function preset(value){
  const d=E.DEFAULT_RULES;
  const ps={
-  aichi:{...d,start:'S3',suitLock:true},
-  hokkaido:{...d,start:'D3',skip5:true,give7:true,discard10:true,jackBack:true,reverse9:true},
-  okinawa:{...d,start:'random',sequences:true,suitLock:true,capitalFall:true,gekokujo:true,exchange:true}
+  lock:{...d,start:'S3',suitLock:true},
+  effects:{...d,start:'D3',skip5:true,give7:true,discard10:true,jackBack:true,reverse9:true},
+  ranks:{...d,start:'random',sequences:true,suitLock:true,capitalFall:true,gekokujo:true,exchange:true}
  };
- if(value==='okinawa'&&Number($('rounds').value)<2)$('rounds').value='3';
+ if(value==='ranks'&&Number($('rounds').value)<2)$('rounds').value='3';
  setupRules(ps[value]||(value==='advanced'?E.ADVANCED_RULES:d));persist();
- text('preset-note',value==='okinawa'?' 階級ルールは2回戦目から働きます。':' チェックはこのあと変更できます。');
+ text('preset-note',value==='ranks'?' 階級ルールは2回戦目から働きます。':' チェックはこのあと変更できます。');
 }
 $('preset').onchange=()=>{if($('preset').value)preset($('preset').value)};
 $('basic').onclick=()=>{$('preset').value='';preset('basic')};
@@ -71,13 +75,13 @@ $('random').onclick=()=>{
  persist();text('preset-note',' ランダムで選びました。開始前に変更できます。');
 };
 $('options').onchange=()=>{dependencies();persist();$('preset').value='';text('preset-note',' 自分でルールを調整中。')};
-for(const id of ['seats','humans','rounds','start-rule'])$(id).onchange=()=>{dependencies();persist();};
+for(const id of ['seats','humans','rounds','start-rule','cpu-strength'])$(id).onchange=()=>{dependencies();persist();};
 function setupMenu(next){
  mode=next;text('setup-message','');
  for(const id of ['cpu','host','join'])$(id+'-mode').setAttribute('aria-pressed',String(mode===id));
  $('nick-wrap').hidden=mode==='cpu';$('humans-wrap').hidden=mode!=='host';
  $('configuration').hidden=mode==='join';$('join-form').hidden=mode!=='join';$('enter').hidden=mode==='join';
- text('enter',mode==='host'?'部屋を作る':'ゲームを始める');
+ text('enter',mode==='host'?'部屋を作る':'ゲームを始める');dependencies();
 }
 for(const n of ['cpu','host','join'])$(n+'-mode').onclick=()=>setupMenu(n);
 function readyAudio(){
@@ -94,13 +98,33 @@ function chime(){
   });});
  }catch{}
 }
+// Two short paper transients. No external audio or autoplay.
+function rustle(which){
+ if(!sound||!ac||ac.state!=='running')return;
+ const play=which==='play';
+ try{
+  if(!paperBuffer){
+   const n=Math.round(ac.sampleRate*.13);
+   paperBuffer=ac.createBuffer(1,n,ac.sampleRate);
+   const data=paperBuffer.getChannelData(0);
+   let seed=49979687;
+   for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=(seed/4294967296)*2-1;}
+  }
+  const o=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(), t=ac.currentTime;
+  o.buffer=paperBuffer; f.type='bandpass'; f.frequency.setValueAtTime(play?1950:2550,t); f.Q.value=.58;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(play?.14:.075,t+.005);
+  g.gain.exponentialRampToValueAtTime(play?.025:.0001,t+.025);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(play?.106:.049));
+  o.connect(f);f.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+(play?.11:.054));
+ }catch{}
+}
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');readyAudio();soundLabel();if(sound)chime();};
-function soundLabel(){text('sound','合図音：'+(sound?'オン':'オフ'));$('sound').setAttribute('aria-pressed',String(sound));}
+function soundLabel(){text('sound','効果音：'+(sound?'オン':'オフ'));$('sound').setAttribute('aria-pressed',String(sound));}
 function names(total,human,nicks){
  return Array.from({length:total},(_,i)=>i<human?(nicks[i]||'プレイヤー'+(i+1)):'コンピューター'+(i-human+1));
 }
 function newSeries(cfg,nicks){
- series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,rules:cfg.rules,
+ series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:level(cfg.strength),lastPaper:null,rules:cfg.rules,
   points:Array(cfg.total).fill(0),counted:false};
  state=E.create(series.names,series.rules);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
@@ -108,11 +132,11 @@ function toNext(){
  if(!series||!state||state.phase!=='done'||(roomInfo&&!roomInfo.ready))return;
  const prev=state;
  if(series.round>=series.limit){
-  return newSeries({total:series.names.length,human:series.human,limit:series.limit,rules:series.rules},series.names);
+  return newSeries({total:series.names.length,human:series.human,limit:series.limit,strength:series.strength,rules:series.rules},series.names);
  }
- series.round++;series.counted=false;state=E.create(series.names,series.rules,Math.random,prev);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
+ series.round++;series.counted=false;series.lastPaper=null;state=E.create(series.names,series.rules,Math.random,prev);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
-function wrap(who,msg){return {game:E.view(state,who),set:series.id,round:series.round,limit:series.limit,points:series.points.slice(),human:series.human,error:msg||''}}
+function wrap(who,msg){return {game:E.view(state,who),set:series.id,round:series.round,limit:series.limit,points:series.points.slice(),human:series.human,strength:series.strength,paper:series.lastPaper,error:msg||''}}
 function refresh(){
  if(!state)return;
  if(state.phase==='done'&&!series.counted){
@@ -122,20 +146,26 @@ function refresh(){
  if(room&&roomInfo?.started&&roomInfo.role==='host')room.sendViews(i=>wrap(i));
  scheduleCPU();
 }
+function notePlay(a){
+ if(a.type==='play'||a.type==='give'||a.type==='discard'){
+  series.lastPaper=state.version;rustle('play');
+ }
+}
 function scheduleCPU(){
  clearTimeout(cpuTimer);
  if(!state||state.phase==='done'||state.turn<series.human||roomInfo&&!roomInfo.ready)return;
  const expected=state, whom=state.turn, rev=state.version;
  cpuTimer=setTimeout(()=>{
   if(state!==expected||state.version!==rev||roomInfo&&!roomInfo.ready)return;
-  const action=E.cpu(state,whom);if(!action)return;
+  const action=E.cpu(state,whom,series.strength);if(!action)return;
   const r=E.dispatch(state,whom,action);
-  if(r.ok)refresh();else{error='CPUの操作を続けられませんでした。';render();}
+  if(r.ok){notePlay(action);refresh();}else{error='CPUの操作を続けられませんでした。';render();}
  },450);
 }
 function snapshot(data){
  if(!data||!data.game||!Array.isArray(data.game.hand)||!Array.isArray(data.game.players))return;
  if(!packet||live.version!==data.game.version||(packet.round!==data.round||packet.set!==data.set)||data.error){selected.clear();busy=false;clearTimeout(pending);}
+ if(packet&&packet.set===data.set&&packet.round===data.round&&live.version+1===data.game.version&&data.paper===data.game.version&&data.paper!==packet.paper&&!data.error)rustle('play');
  packet=data;live=data.game;error=data.error||'';
  seat=roomInfo?.seat??room?.info().seat??seat;show('game');render();
 }
@@ -148,7 +178,7 @@ function change(info,request){
  $('room-names').replaceChildren();for(const n of info.names||[])if(n)$('room-names').append(mk('li',n));
  $('begin').hidden=info.role!=='host';$('begin').disabled=!info.ready;
 }
-function config(){return {total:Number($('seats').value),human:mode==='cpu'?1:Number($('humans').value),limit:Number($('rounds').value),rules:activeRules()}}
+function config(){return {total:Number($('seats').value),human:mode==='cpu'?1:Number($('humans').value),limit:Number($('rounds').value),strength:level($('cpu-strength').value),rules:activeRules()}}
 function nick(){return Array.from($('nickname').value.trim()).slice(0,16).join('')}
 async function enter(which){
  readyAudio();persist();const cfg=config(), request=++startedRequest;
@@ -178,7 +208,7 @@ function receive(who,envelope){
  if(!state||!roomInfo?.ready||!envelope||typeof envelope!=='object')return;
  if(envelope.set!==series.id||envelope.round!==series.round||envelope.version!==state.version){room.sendView(who,wrap(who,'場が変わりました。もう一度えらび直してください。'));return;}
  const r=E.dispatch(state,who,envelope.action);
- if(r.ok)refresh();else room.sendView(who,wrap(who,r.error||'この操作はできません。'));
+ if(r.ok){notePlay(envelope.action);refresh();}else room.sendView(who,wrap(who,r.error||'この操作はできません。'));
 }
 function action(type){
  if(!canAct())return;
@@ -187,7 +217,7 @@ function action(type){
  if(check.foul&&!confirm('これで出すと反則上がりになります。出しますか？'))return;
  if(state){
   const r=E.dispatch(state,seat,a);
-  if(r.ok){selected.clear();error='';refresh();}else{error=r.error;render();}
+  if(r.ok){selected.clear();error='';notePlay(a);refresh();}else{error=r.error;render();}
  }else if(room?.sendIntent({set:packet.set,round:packet.round,version:live.version,action:a})){
   busy=true;error='';render();
   pending=setTimeout(()=>{busy=false;error='対戦相手からの返事を待っています。';render();},2600);
@@ -208,7 +238,7 @@ function card(c,onTable,available=false,possible=false){
  if(!onTable){
   if(available)b.append(mk('span',possible?'組める':'出せる','badge'));
   b.disabled=!canAct();b.setAttribute('aria-pressed',String(picked));b.setAttribute('aria-label',(E.pretty(c)||c)+(available?'、出せます':''));
-  b.onclick=()=>{if(!canAct())return;if(picked)selected.delete(c);else selected.add(c);error='';render();for(const ch of $('hand').children)if(ch.dataset.card===c){ch.focus({preventScroll:true});break;}};
+  b.onclick=()=>{if(!canAct())return;if(picked)selected.delete(c);else selected.add(c);readyAudio();rustle('select');error='';render();for(const ch of $('hand').children)if(ch.dataset.card===c){ch.focus({preventScroll:true});break;}};
   b.dataset.card=c;
  }
  return b;
@@ -221,7 +251,7 @@ function render(){
  if(my&&!turnTrack&&heard!==toneKey){chime();heard=toneKey;}
  turnTrack=my||(busy&&live.turn===me&&!holding);
  soundLabel();
- text('game-note',packet.round+'／'+packet.limit+'回戦'+(roomInfo?'　部屋 '+roomInfo.code:'　CPU対戦'));
+ text('game-note',packet.round+'／'+packet.limit+'回戦'+(roomInfo?'　部屋 '+roomInfo.code:'　CPU対戦')+(packet.human<p.length?'　CPU：'+strengths[level(packet.strength)]:''));
  $('opponents').replaceChildren();p.forEach((g,i)=>{
   const el=mk('div',null,'seat'+(live.turn===i?' active':''));
   el.append(mk('span',g.name+(i===me&&g.name!=='あなた'?'（あなた）':'')),
@@ -275,3 +305,4 @@ function render(){
 }
 setupMenu('cpu');soundLabel();
 })();
+

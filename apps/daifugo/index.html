@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>NAKANO 大富豪</title><link rel="stylesheet" href="style.css?v=1"><script defer src="../net-common/peerjs.min.js"></script>
-<script defer src="engine.js?v=1"></script><script defer src="net.js?v=1"></script><script defer src="app.js?v=1"></script>
+<script defer src="engine.js?v=1.1"></script><script defer src="net.js?v=1"></script><script defer src="app.js?v=1.1"></script>
 </head>
 <body>
 <header><a href="../../">NAKANO LAB.</a><h1><ruby>大富豪<rt>だいふごう</rt></ruby></h1><p>トランプで 2〜4人対戦</p></header>
@@ -19,9 +19,9 @@
 <div id="configuration">
 <label class="line">人数（自分をふくむ） <select id="seats"><option value="2">2人</option><option value="3">3人</option><option value="4" selected>4人</option></select></label>
 <label class="line" id="humans-wrap" hidden>人の人数 <select id="humans"><option>2</option><option>3</option><option>4</option></select></label><label class="line">何回戦？ <select id="rounds"><option value="1">1回戦</option><option value="2">2回戦</option><option value="3">3回戦</option><option value="4">4回戦</option><option value="5">5回戦</option></select></label>
-<h3>ルール</h3>
-<div class="strip"><button id="basic" type="button">おすすめ</button><button id="advanced" type="button">変化を楽しむ</button><select id="preset" aria-label="ルールセット"><option value="">ルールセットを選ぶ</option><option value="aichi">愛知風：基本＋しばり</option><option value="hokkaido">北海道風：カード効果</option><option value="okinawa">沖縄風：順位の逆転</option></select><button id="random" type="button">ランダムに選ぶ</button></div>
-<p class="muted">使いたいルールだけチェック。地域名付きのセットは遊び方のアレンジ例で、その地域の統一ルールではありません。<span id="preset-note"></span></p>
+<label class="line" id="cpu-strength-wrap"><span>コンピューターの強さ</span><select id="cpu-strength"><option value="easy">かんたん</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select></label><h3>ルール</h3>
+<div class="strip"><button id="basic" type="button">おすすめ</button><button id="advanced" type="button">変化を楽しむ</button><select id="preset" aria-label="ルールセット"><option value="">ルールセットを選ぶ</option><option value="lock">マークしばり</option><option value="effects">カード効果いろいろ</option><option value="ranks">順位の逆転</option></select><button id="random" type="button">ランダムに選ぶ</button></div>
+<p class="muted">使いたいルールだけチェック。ルールセットを選んだあとも、自分で調整できます。<span id="preset-note"></span></p>
 <label class="line"><span>最初に出す人</span><select id="start-rule"><option value="random">ランダム</option><option value="S3">♠3を持つ人</option><option value="D3">♦3を持つ人</option><option value="H3">♥3を持つ人</option><option value="C3">♣3を持つ人</option></select></label>
 <p id="start-help" class="muted">3のカードを指定した場合は、最初にそのカードを出します。組に入れてもかまいません。</p>
 <div id="options" class="rules"></div>
@@ -39,7 +39,7 @@
 <ul id="room-names"></ul><button id="begin" class="main" hidden>全員で始める</button><button id="leave-lobby">設定にもどる</button>
 </section>
 <section id="game" hidden aria-label="対戦画面">
-<div class="game-head"><p id="game-note" class="room-tag"></p><button id="sound" aria-pressed="true">合図音：オン</button><button id="game-rules">今回のルール</button><button id="leave-game">設定にもどる</button></div>
+<div class="game-head"><p id="game-note" class="room-tag"></p><button id="sound" aria-pressed="true">効果音：オン</button><button id="game-rules">今回のルール</button><button id="leave-game">設定にもどる</button></div>
 <div id="game-option-list" class="box" hidden></div>
 <div id="opponents" class="opponents"></div>
 <div class="table box"><div class="table-title"><h2>場に出たカード</h2><span id="effects"></span></div><div id="table-cards" class="cards table-cards"></div><div id="turn" role="status" class="turn"></div></div>
@@ -50,5 +50,6 @@
 </section>
 <noscript>このゲームにはJavaScriptが必要です。</noscript>
 </main>
-<footer>NAKANO LAB.　大富豪 Ver.1.0</footer>
+<footer>NAKANO LAB.　大富豪 Ver.1.1</footer>
 </body></html>
+

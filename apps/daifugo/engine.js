@@ -197,7 +197,7 @@ function legalPlays(s,seat){
  enumerate(v,seat,(a,x)=>(x.foul?fouls:legal).push(a.cards));
  return legal.length||v.table.length?legal:fouls;
 }
-function cpu(s,seat){
+function cpu(s,seat,difficulty='normal'){
  const v=s.hands?view(s,seat):s,hand=v.hand,rev=inverted(v);if(v.turn!==seat||!hand.length||v.phase==='done')return null;
  if(v.phase!=='play'){
   const cards=hand.slice().sort((a,b)=>weight(rank(a),rev)-weight(rank(b),rev)).slice(0,v.selectCount);
@@ -205,7 +205,28 @@ function cpu(s,seat){
  }
  let score=-Infinity,best=null;
  enumerate(v,seat,(a,x)=>{
-  const cards=a.cards,score1=x.foul?-10000:cards.length===hand.length?10000:cards.length*15-weight(x.pattern.rank,rev)*1.35-(cards.includes('X')?18:0)+(x.counter?12:0)+(x.cuts?4:0);
+  const cards=a.cards;let score1=x.foul?-10000:cards.length===hand.length?10000:cards.length*15-weight(x.pattern.rank,rev)*1.35-(cards.includes('X')?18:0)+(x.counter?12:0)+(x.cuts?4:0);
+  if(!x.foul&&cards.length<hand.length&&difficulty==='easy'){
+   // Prefer simple single cards and do not conserve the joker strategically.
+   score1=12-cards.length*8-weight(x.pattern.rank,rev)*0.45;
+  }
+  if(!x.foul&&cards.length<hand.length&&difficulty==='hard'){
+   const rem=hand.filter(c=>!cards.includes(c)),sizes=R.map((_,i)=>rem.filter(c=>rank(c)===i).length);
+   const threats=v.players.filter((p,i)=>i!==seat&&p.status==='playing'&&!v.passed.includes(i));
+   const danger=threats.some(p=>p.count<=2);
+   const clears=x.counter||x.cuts;
+   const strength=weight(x.pattern.rank,rev);
+   // Value control cards more during an immediate threat or when they secure a final lead.
+   const opening={...v,hand:rem,table:[],tablePattern:null,lockedSuits:[],requiredCard:null,jackBack:false};
+   const follow=rem.length<=7&&check(opening,seat,{type:'play',cards:rem});
+   const couldFinish=follow&&follow.ok&&!follow.foul;
+   const singletonPenalty=sizes.reduce((sum,n,i)=>sum+(n===1&&weight(i,rev)<10?1:0),0);
+   score1+=clears?(couldFinish?120:(danger?28:12)):0;
+   score1+=danger?strength*2.25:0;
+   score1+=couldFinish?12+(strength>=11?17:0):0;
+   score1-=singletonPenalty*2.5;
+   if(cards.includes('X')&&!clears&&!danger&&!couldFinish)score1-=9;
+  }
   if(score1>score){score=score1;best=a;}
  });
  return best&&(!v.table.length||score>-10000)?best:{type:'pass'};
