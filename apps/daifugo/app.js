@@ -129,7 +129,7 @@ function names(total,human,nicks){
  return Array.from({length:total},(_,i)=>i<human?(nicks[i]||'プレイヤー'+(i+1)):'コンピューター'+(i-human+1));
 }
 function newSeries(cfg,nicks){
- series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:cfg.human===1?level(cfg.strength):regularLevel(cfg.strength),lastPaper:null,rules:cfg.rules,
+ series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:cfg.human===1?level(cfg.strength):regularLevel(cfg.strength),lastPaper:null,lastYield:null,rules:cfg.rules,
   points:Array(cfg.total).fill(0),counted:false};
  state=E.create(series.names,series.rules);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
@@ -139,7 +139,7 @@ function toNext(){
  if(series.round>=series.limit){
   return newSeries({total:series.names.length,human:series.human,limit:series.limit,strength:series.strength,rules:series.rules},series.names);
  }
- series.round++;series.counted=false;series.lastPaper=null;state=E.create(series.names,series.rules,Math.random,prev);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
+ series.round++;series.counted=false;series.lastPaper=null;series.lastYield=null;state=E.create(series.names,series.rules,Math.random,prev);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
 function wrap(who,msg){return {game:E.view(state,who),set:series.id,round:series.round,limit:series.limit,points:series.points.slice(),human:series.human,strength:series.strength,paper:series.lastPaper,error:msg||''}}
 function refresh(){
@@ -162,9 +162,12 @@ function scheduleCPU(){
  const expected=state, whom=state.turn, rev=state.version;
  cpuTimer=setTimeout(()=>{
   if(state!==expected||state.version!==rev||roomInfo&&!roomInfo.ready)return;
-  const action=!room&&series.human===1&&series.strength==='hospitality'?E.hospitality(state,whom,0):E.cpu(state,whom,regularLevel(series.strength));if(!action)return;
+  const y=!room&&series.human===1&&series.strength==='hospitality';
+  const canYield=series.lastYield===null||rev-series.lastYield>2*state.players.length;
+  const action=y?E.hospitality(state,whom,0,canYield):E.cpu(state,whom,regularLevel(series.strength));if(!action)return;
+  const optionalPass=y&&action.type==='pass'&&E.legalPlays(state,whom).length>0;
   const r=E.dispatch(state,whom,action);
-  if(r.ok){notePlay(action);refresh();}else{error='CPUの操作を続けられませんでした。';render();}
+  if(r.ok){if(optionalPass)series.lastYield=rev;notePlay(action);refresh();}else{error='CPUの操作を続けられませんでした。';render();}
  },450);
 }
 function snapshot(data){

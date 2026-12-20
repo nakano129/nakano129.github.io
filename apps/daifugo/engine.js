@@ -232,21 +232,23 @@ function cpu(s,seat,difficulty='normal'){
  return best&&(!v.table.length||score>-10000)?best:{type:'pass'};
 }
 
-/* Solo helper: simulate legal actions on independent copies of the table. */
-function hospitality(s,seat,human=0){
+
+/* Solo helper: play normally early, then look for a safe way to hand over control. */
+function hospitality(s,seat,human=0,mayYield=true){
  if(!s.hands||s.turn!==seat||seat===human||!active(s,human))return cpu(s,seat,'easy');
- const candidates=(a,i)=>{
+ const choices=(a,i)=>{
   const h=a.hands[i],moves=[];
   if(a.phase==='play'){
-   if(a.table.length)moves.push({type:'pass'});
-   enumerate(view(a,i),i,x=>moves.push(x));
-  }else{
-   const down=h.slice().sort((x,y)=>weight(rank(x),inverted(a))-weight(rank(y),inverted(a)));
-   const low=down.slice(0,a.selectCount),high=down.slice(-a.selectCount);
-   moves.push({type:a.phase,cards:low});
-   if(low.join()!==high.join())moves.push({type:a.phase,cards:high});
-   if(a.selectCount===1)for(const c of down.slice(1,-1))moves.push({type:a.phase,cards:[c]});
+   enumerate(view(a,i),i,(move,rule)=>moves.push({move,rule}));
+   const clean=moves.filter(x=>!x.rule.foul);
+   if(clean.length)return clean;
+   return a.table.length?[{move:{type:'pass'}}]:moves;
   }
+  const down=h.slice().sort((x,y)=>weight(rank(x),inverted(a))-weight(rank(y),inverted(a)));
+  const low=down.slice(0,a.selectCount),high=down.slice(-a.selectCount);
+  moves.push({move:{type:a.phase,cards:low}});
+  if(low.join()!==high.join())moves.push({move:{type:a.phase,cards:high}});
+  if(a.selectCount===1)for(const c of down.slice(1,-1))moves.push({move:{type:a.phase,cards:[c]}});
   return moves;
  };
  const simulate=(a,i,move)=>{
@@ -254,55 +256,81 @@ function hospitality(s,seat,human=0){
    finished:clone(a.finished),fouled:clone(a.fouled),fallen:clone(a.fallen)};
   return dispatch(b,i,move).ok?b:null;
  };
+ const analysis=a=>{
+  let cheapest=Infinity,most=0;
+  if(a.turn===human&&a.phase==='play'){
+   enumerate(view(a,human),human,(m,x)=>{
+    if(!x.foul){most=Math.max(most,m.cards.length);cheapest=Math.min(cheapest,weight(x.pattern.rank,inverted(a)));}
+   });
+  }
+  return {cheapest,most};
+ };
  const score=a=>{
   const p=a.players[human],n=a.hands[human].length;
   if(p.status==='foul'||p.status==='fallen')return -8000;
   if(a.ranking.length||p.place!==null)return 9000-1200*(p.place||a.ranking.indexOf(human)+1);
-  let value=-20*n-240*a.finished.length;
-  if(a.passed.includes(human))value-=12;
+  let value=-22*n-190*a.finished.length;
+  if(a.passed.includes(human))value-=10;
   if(a.turn===human){
-   value+=a.table.length?8:26;
+   value+=a.table.length?6:22;
    if(a.phase==='play'){
-    let cheapest=Infinity,most=0;
-    enumerate(view(a,human),human,(m,x)=>{
-     if(!x.foul){most=Math.max(most,m.cards.length);cheapest=Math.min(cheapest,weight(x.pattern.rank,inverted(a)));}
-    });
-    value+=most?most*7-Math.min(cheapest,12): -24;
-    if(n>0&&most===n)value+=1100;
+    const {most,cheapest}=analysis(a);
+    value+=most?most*9-Math.min(cheapest,12):-24;
+    if(n>0&&most===n)value+=625;
    }
   }
   return value;
  };
  const nextAlly=(a,i)=>{
-  if(a.table.length&&a.phase==='play')return {type:'pass'};
-  if(a.phase!=='play'){
-   const moves=candidates(a,i);
-   return a.phase==='give'&&a.pending?.target===human?moves[0]:moves[moves.length>1?1:0];
+  const h=a.hands[i],n=a.hands[human].length;
+  if(a.phase!=='play')return cpu(a,i,'normal');
+  let best=null,high=-Infinity;
+  for(const {move,rule} of choices(a,i)){
+   const cards=move.cards||[];
+   let value=cards.length*12;
+   if(rule){
+    value-=weight(rule.pattern.rank,inverted(a))*1.55+(cards.includes('X')?13:0);
+    if(rule.foul)value-=550;
+    if(cards.length===h.length)value-=n<=5?290:115;
+    if(rule.cuts||rule.counter)value+=n>6?8:-14;
+   }
+   if(value>high){high=value;best=move;}
   }
-  let move=null,value=-Infinity;
-  enumerate(view(a,i),i,(m,x)=>{
-   const v=-(x.foul?500:0)-(m.cards.length===a.hands[i].length?600:0)-(x.cuts||x.counter?50:0)
-     -(m.cards.length-1)*8-weight(x.pattern.rank,inverted(a));
-   if(v>value){value=v;move=m;}
-  });
-  return move;
+  return best;
  };
- const quick=candidates(s,seat).map(move=>{
+ const playerCards=s.hands[human].length, ownCards=s.hands[seat].length;
+ const options=choices(s,seat);
+ const pace=playerCards>7&&ownCards>5?10:4;
+ if(mayYield&&s.phase==='play'&&s.table.length&&options.length&&options[0].move.type!=='pass'){
+  const pass={type:'pass'},b=simulate(s,seat,pass);
+  const allPowerful=options.every(({move,rule})=>move.cards.includes('X')||rule.counter||weight(rule.pattern.rank,inverted(s))>=12);
+  const direct=b&&b.turn===human&&analysis(b).most===playerCards;
+  if(direct||playerCards<=6&&allPowerful)options.push({move:pass});
+ }
+ const quick=options.map(({move,rule})=>{
   const a=simulate(s,seat,move);if(!a)return null;
-  const held=a.hands[seat].length, finished=a.players[seat].status==='out';
-  const preference=(move.type==='pass'?4:0)+(held-s.hands[seat].length)*1.2-(finished?550:0);
-  return {move,a,preference,fast:score(a)+preference};
+  const cards=move.cards||[], played=ownCards-a.hands[seat].length;
+  const finished=a.players[seat].status==='out';
+  let tempo=Math.min(played,4)*pace-(finished?195:0);
+  if(move.type==='pass')tempo-=25;
+  if(rule){
+   tempo-=weight(rule.pattern.rank,inverted(s))*1.25+(cards.includes('X')?9:0);
+   if(rule.cuts||rule.counter)tempo+=playerCards>7?11:-9;
+   if(rule.foul)tempo-=170;
+  }
+  return {move,a,tempo,fast:score(a)+tempo};
  }).filter(Boolean).sort((x,y)=>y.fast-x.fast);
  let best=quick[0]?.move||cpu(s,seat,'easy'),high=-Infinity;
  for(const candidate of quick.slice(0,8)){
   let a=candidate.a;
-  for(let ply=0;ply<8&&a.phase!=='done'&&active(a,human);ply++){
+  for(let ply=0;ply<7&&a.phase!=='done'&&active(a,human);ply++){
+   // Forecast legal replies on copies; the player remains free to choose.
    const actor=a.turn,move=actor===human?cpu(a,actor,'hard'):nextAlly(a,actor);
    if(!move)break;
    const b=simulate(a,actor,move);if(!b)break;
    a=b;
   }
-  const total=score(a)+candidate.fast*.27+candidate.preference;
+  const total=.53*score(a)+.47*(candidate.fast-candidate.tempo)+candidate.tempo;
   if(total>high){high=total;best=candidate.move;}
  }
  return best;
