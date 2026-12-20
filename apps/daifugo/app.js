@@ -24,8 +24,9 @@ const options=[
  ['exchange','カード交換','2回戦目から、順位に応じて強い札と弱い札を自動で交換する。']
 ];
 const symbols={S:'♠',H:'♥',D:'♦',C:'♣'}, ranks=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
-const strengths={easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+const strengths={easy:'かんたん',normal:'ふつう',hard:'むずかしい',hospitality:'接待モード'};
 const level=v=>Object.prototype.hasOwnProperty.call(strengths,v)?v:'normal';
+const regularLevel=v=>v==='hospitality'?'normal':level(v);
 const read=k=>{try{return localStorage.getItem('nakano.daifugo.'+k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem('nakano.daifugo.'+k,v)}catch{}};
 const mk=(tag,s,cls)=>{const n=document.createElement(tag);if(s!=null)n.textContent=s;if(cls)n.className=cls;return n};
@@ -39,7 +40,10 @@ const label=r=>r==='random'?'ランダム':(symbols[r[0]]||'')+'3を持つ人';
 function setupRules(r){r=E.normalizeRules(r);$('start-rule').value=r.start;for(const [k] of options)$('r-'+k).checked=!!r[k];dependencies();}
 function rawRules(){return Object.assign({start:$('start-rule').value},Object.fromEntries(options.map(([k])=>[k,$('r-'+k).checked])));}
 function activeRules(){const r=rawRules();for(const [k] of options)if($('r-'+k).disabled)r[k]=false;return r;}
+let soloHospitality=false, normalStrength=regularLevel(stored.strength);
 function dependencies(){
+ $('hospitality-option').hidden=mode!=='cpu';$('hospitality-option').disabled=mode!=='cpu';
+ $('hospitality-help').hidden=mode!=='cpu'||$('cpu-strength').value!=='hospitality';
  const r=rawRules(), multiple=Number($('rounds').value)>1;
  for(const [k] of options)$('r-'+k).disabled=(['jokerFinish','spadeCounter'].includes(k)&&!r.joker)||(k==='eightFinish'&&!r.eightCut)||(k==='sequenceEightCut'&&(!r.eightCut||!r.sequences))||(k==='sequenceRevolution'&&!r.sequences)||(['capitalFall','exchange','gekokujo'].includes(k)&&!multiple);
  const max=Number($('seats').value);for(const o of $('humans').options)o.disabled=Number(o.value)>max;
@@ -50,9 +54,9 @@ for(const [id,title,desc] of options){const l=mk('label',null,'rule'), input=mk(
 if([2,3,4].includes(stored.seats))$('seats').value=stored.seats;
 if([1,2,3,4,5].includes(stored.rounds))$('rounds').value=stored.rounds;
 if([2,3,4].includes(stored.humans))$('humans').value=stored.humans;
-$('cpu-strength').value=level(stored.strength);
+$('cpu-strength').value=normalStrength;
 setupRules(stored.rules||E.DEFAULT_RULES);
-function persist(){save('setup',JSON.stringify({seats:Number($('seats').value),rounds:Number($('rounds').value),humans:Number($('humans').value),strength:level($('cpu-strength').value),rules:rawRules()}));}
+function persist(){save('setup',JSON.stringify({seats:Number($('seats').value),rounds:Number($('rounds').value),humans:Number($('humans').value),strength:normalStrength,rules:rawRules()}));}
 function preset(value){
  const d=E.DEFAULT_RULES;
  const ps={
@@ -75,9 +79,10 @@ $('random').onclick=()=>{
  persist();text('preset-note',' ランダムで選びました。開始前に変更できます。');
 };
 $('options').onchange=()=>{dependencies();persist();$('preset').value='';text('preset-note',' 自分でルールを調整中。')};
-for(const id of ['seats','humans','rounds','start-rule','cpu-strength'])$(id).onchange=()=>{dependencies();persist();};
+for(const id of ['seats','humans','rounds','start-rule'])$(id).onchange=()=>{dependencies();persist();};
+$('cpu-strength').onchange=()=>{soloHospitality=mode==='cpu'&&$('cpu-strength').value==='hospitality';if(!soloHospitality)normalStrength=regularLevel($('cpu-strength').value);dependencies();persist();};
 function setupMenu(next){
- mode=next;text('setup-message','');
+ mode=next;$('cpu-strength').value=mode==='cpu'&&soloHospitality?'hospitality':normalStrength;text('setup-message','');
  for(const id of ['cpu','host','join'])$(id+'-mode').setAttribute('aria-pressed',String(mode===id));
  $('nick-wrap').hidden=mode==='cpu';$('humans-wrap').hidden=mode!=='host';
  $('configuration').hidden=mode==='join';$('join-form').hidden=mode!=='join';$('enter').hidden=mode==='join';
@@ -124,7 +129,7 @@ function names(total,human,nicks){
  return Array.from({length:total},(_,i)=>i<human?(nicks[i]||'プレイヤー'+(i+1)):'コンピューター'+(i-human+1));
 }
 function newSeries(cfg,nicks){
- series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:level(cfg.strength),lastPaper:null,rules:cfg.rules,
+ series={id:++setSerial,round:1,limit:cfg.limit,names:names(cfg.total,cfg.human,nicks),human:cfg.human,strength:cfg.human===1?level(cfg.strength):regularLevel(cfg.strength),lastPaper:null,rules:cfg.rules,
   points:Array(cfg.total).fill(0),counted:false};
  state=E.create(series.names,series.rules);selected.clear();turnTrack=false;heard='';error='';busy=false;refresh();
 }
@@ -157,7 +162,7 @@ function scheduleCPU(){
  const expected=state, whom=state.turn, rev=state.version;
  cpuTimer=setTimeout(()=>{
   if(state!==expected||state.version!==rev||roomInfo&&!roomInfo.ready)return;
-  const action=E.cpu(state,whom,series.strength);if(!action)return;
+  const action=!room&&series.human===1&&series.strength==='hospitality'?E.hospitality(state,whom,0):E.cpu(state,whom,regularLevel(series.strength));if(!action)return;
   const r=E.dispatch(state,whom,action);
   if(r.ok){notePlay(action);refresh();}else{error='CPUの操作を続けられませんでした。';render();}
  },450);
@@ -178,7 +183,7 @@ function change(info,request){
  $('room-names').replaceChildren();for(const n of info.names||[])if(n)$('room-names').append(mk('li',n));
  $('begin').hidden=info.role!=='host';$('begin').disabled=!info.ready;
 }
-function config(){return {total:Number($('seats').value),human:mode==='cpu'?1:Number($('humans').value),limit:Number($('rounds').value),strength:level($('cpu-strength').value),rules:activeRules()}}
+function config(){return {total:Number($('seats').value),human:mode==='cpu'?1:Number($('humans').value),limit:Number($('rounds').value),strength:mode==='cpu'?level($('cpu-strength').value):normalStrength,rules:activeRules()}}
 function nick(){return Array.from($('nickname').value.trim()).slice(0,16).join('')}
 async function enter(which){
  readyAudio();persist();const cfg=config(), request=++startedRequest;

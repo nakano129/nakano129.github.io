@@ -231,5 +231,81 @@ function cpu(s,seat,difficulty='normal'){
  });
  return best&&(!v.table.length||score>-10000)?best:{type:'pass'};
 }
-return {create,dispatch,view,check,cpu,legalPlays,normalizeRules,DEFAULT_RULES,ADVANCED_RULES,pretty};
+
+/* Solo helper: simulate legal actions on independent copies of the table. */
+function hospitality(s,seat,human=0){
+ if(!s.hands||s.turn!==seat||seat===human||!active(s,human))return cpu(s,seat,'easy');
+ const candidates=(a,i)=>{
+  const h=a.hands[i],moves=[];
+  if(a.phase==='play'){
+   if(a.table.length)moves.push({type:'pass'});
+   enumerate(view(a,i),i,x=>moves.push(x));
+  }else{
+   const down=h.slice().sort((x,y)=>weight(rank(x),inverted(a))-weight(rank(y),inverted(a)));
+   const low=down.slice(0,a.selectCount),high=down.slice(-a.selectCount);
+   moves.push({type:a.phase,cards:low});
+   if(low.join()!==high.join())moves.push({type:a.phase,cards:high});
+   if(a.selectCount===1)for(const c of down.slice(1,-1))moves.push({type:a.phase,cards:[c]});
+  }
+  return moves;
+ };
+ const simulate=(a,i,move)=>{
+  const b={...a,hands:a.hands.map(clone),players:a.players.map(p=>({...p})),passed:clone(a.passed),
+   finished:clone(a.finished),fouled:clone(a.fouled),fallen:clone(a.fallen)};
+  return dispatch(b,i,move).ok?b:null;
+ };
+ const score=a=>{
+  const p=a.players[human],n=a.hands[human].length;
+  if(p.status==='foul'||p.status==='fallen')return -8000;
+  if(a.ranking.length||p.place!==null)return 9000-1200*(p.place||a.ranking.indexOf(human)+1);
+  let value=-20*n-240*a.finished.length;
+  if(a.passed.includes(human))value-=12;
+  if(a.turn===human){
+   value+=a.table.length?8:26;
+   if(a.phase==='play'){
+    let cheapest=Infinity,most=0;
+    enumerate(view(a,human),human,(m,x)=>{
+     if(!x.foul){most=Math.max(most,m.cards.length);cheapest=Math.min(cheapest,weight(x.pattern.rank,inverted(a)));}
+    });
+    value+=most?most*7-Math.min(cheapest,12): -24;
+    if(n>0&&most===n)value+=1100;
+   }
+  }
+  return value;
+ };
+ const nextAlly=(a,i)=>{
+  if(a.table.length&&a.phase==='play')return {type:'pass'};
+  if(a.phase!=='play'){
+   const moves=candidates(a,i);
+   return a.phase==='give'&&a.pending?.target===human?moves[0]:moves[moves.length>1?1:0];
+  }
+  let move=null,value=-Infinity;
+  enumerate(view(a,i),i,(m,x)=>{
+   const v=-(x.foul?500:0)-(m.cards.length===a.hands[i].length?600:0)-(x.cuts||x.counter?50:0)
+     -(m.cards.length-1)*8-weight(x.pattern.rank,inverted(a));
+   if(v>value){value=v;move=m;}
+  });
+  return move;
+ };
+ const quick=candidates(s,seat).map(move=>{
+  const a=simulate(s,seat,move);if(!a)return null;
+  const held=a.hands[seat].length, finished=a.players[seat].status==='out';
+  const preference=(move.type==='pass'?4:0)+(held-s.hands[seat].length)*1.2-(finished?550:0);
+  return {move,a,preference,fast:score(a)+preference};
+ }).filter(Boolean).sort((x,y)=>y.fast-x.fast);
+ let best=quick[0]?.move||cpu(s,seat,'easy'),high=-Infinity;
+ for(const candidate of quick.slice(0,8)){
+  let a=candidate.a;
+  for(let ply=0;ply<8&&a.phase!=='done'&&active(a,human);ply++){
+   const actor=a.turn,move=actor===human?cpu(a,actor,'hard'):nextAlly(a,actor);
+   if(!move)break;
+   const b=simulate(a,actor,move);if(!b)break;
+   a=b;
+  }
+  const total=score(a)+candidate.fast*.27+candidate.preference;
+  if(total>high){high=total;best=candidate.move;}
+ }
+ return best;
+}
+return {create,dispatch,view,check,cpu,hospitality,legalPlays,normalizeRules,DEFAULT_RULES,ADVANCED_RULES,pretty};
 });
