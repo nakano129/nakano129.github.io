@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#163e53">
 <title>50マス計算 | NAKANO LAB.</title>
-<link rel="stylesheet" href="style.css?v=50-3">
-<script defer src="game.js?v=50-2"></script>
+<link rel="stylesheet" href="style.css?v=50-4">
+<script defer src="battle/engine.js?v=1.1"></script>
+<script defer src="game.js?v=50-4"></script>
 </head>
 <body>
 <header class="mast"><div class="shell"><a href="../../index.html">← NAKANO LAB.</a><span>算数のれんしゅう</span></div></header>
@@ -23,6 +24,7 @@
 </section>
 
 <section id="play" hidden aria-labelledby="play-title">
+  <div id="rush-warning" class="rush-warning" role="alert" hidden><strong>ストップ！</strong><span>連打はやめよう。式をよく見て、答えを考えてから押そう。</span></div>
   <div class="play-bar"><div><p class="eyebrow">50マス計算</p><h2 id="play-title" tabindex="-1"></h2></div><div class="play-meta"><strong id="progress"></strong><span id="clock">0.0秒</span><button id="cancel" type="button" class="quiet">中断</button></div></div>
   <div class="play-layout">
     <div class="worksheet"><table id="board" aria-label="5行10列の計算表"></table></div>

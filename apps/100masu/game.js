@@ -40,13 +40,16 @@ function load(){
  }
  return {results,best};
 }
-let data=load(),g=null,last=null,timer=0,storageFail=false;
+let data=load(),g=null,last=null,timer=0,storageFail=false,warningTimer=0;
+function clearWarning(){clearTimeout(warningTimer);warningTimer=0;const el=$('rush-warning');if(el)el.hidden=true;}
+function showWarning(){const el=$('rush-warning');if(!el)return;clearWarning();el.hidden=false;warningTimer=setTimeout(clearWarning,2800);}
 const stats=()=>{const complete=KEYS.filter(k=>cleanRecord(data.results[k]));const sum=complete.reduce((s,k)=>s+data.results[k].score,0);return {count:complete.length,sum,passed:complete.length===KEYS.length&&sum>=PASS};};
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(data));storageFail=false;}
  catch{storageFail=true;}
 }
 function screen(id,focus){
+ clearWarning();
  for(const x of ['home','play','result','teacher'])$(x).hidden=x!==id;
  if(focus) $(focus).focus({preventScroll:true});
  window.scrollTo(0,0);
@@ -84,7 +87,7 @@ function buildTable(board,mode){
 function start(mode){
  clearInterval(timer);
  const board=makeBoard(mode);
- g={mode,problems:board.problems,cells:buildTable(board,mode),i:0,answers:Array(COUNT).fill(null),choiceSets:Array(COUNT),started:performance.now(),readyAt:null};
+ g={rush:window.MathRace?.rushGuard?.(),mode,problems:board.problems,cells:buildTable(board,mode),i:0,answers:Array(COUNT).fill(null),choiceSets:Array(COUNT),started:performance.now(),readyAt:null};
  $('play-title').textContent=MODES[mode].name;$('clock').textContent=fmt(0);
  screen('play','play-title');question();timer=setInterval(()=>{if(g)$('clock').textContent=fmt((g.readyAt===null?performance.now():g.readyAt)-g.started);},120);
 }
@@ -133,7 +136,9 @@ function back(){
 function choose(i){
  if(!g||g.i>=COUNT||i<0||i>2)return;
  const previous=g.i;
- g.answers[previous]=g.choiceSets[previous][i];
+ const chosen=g.choiceSets[previous][i];
+ if(g.rush?.(performance.now(),chosen===g.problems[previous].answer))showWarning();
+ g.answers[previous]=chosen;
  if(++g.i===COUNT)g.readyAt=performance.now();
  question(previous);
 }
