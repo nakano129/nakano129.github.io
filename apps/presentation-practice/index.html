@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>NAKANO 発表練習ツール</title><link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css?v=1"><script defer src="questions.js?v=1"></script><script defer src="app.js?v=1"></script></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>発表練習トレーナー</title><link rel="stylesheet" href="../kanji-checker/fonts/font.css"><link rel="stylesheet" href="style.css?v=1"><script defer src="questions.js?v=1"></script><script defer src="app.js?v=1"></script></head>
 <body><header><div class="wrap mast"><a href="../../">← NAKANO LAB.</a><span>国語 / 発表</span></div></header>
 <main class="wrap">
 <section id="setup">
-<p class="eyebrow">NAKANO LAB. / こくご</p><h1>発表練習ツール</h1><p>声に出して発表し、録音を聞いて、次に直したいことを見つけよう。</p>
+<p class="eyebrow">NAKANO LAB. / こくご</p><h1>発表練習トレーナー</h1><p>声に出して発表し、録音を聞いて、次に直したいことを見つけよう。</p>
 <div class="setup-grid"><div class="card"><h2>1. 原稿を用意する</h2>
 <button id="open-drafts" aria-expanded="false" aria-controls="drafts">保存した原稿をひらく</button><div id="drafts" hidden></div><p id="draft-status" class="small" role="status"></p>
 <label for="script">原稿を入力・はりつけ</label><textarea id="script" class="script-font" rows="8" maxlength="16000" spellcheck="false"></textarea>
@@ -40,4 +40,4 @@
 <audio id="answer-audio" controls preload="metadata" hidden></audio><p class="small" id="answer-status" role="status"></p>
 <p>自分でふりかえろう</p><div id="self" class="actions"><button data-rating="0">答えられた</button><button data-rating="1">もう少し考えたい</button><button data-rating="2">分からなかった</button></div>
 </div></section>
-</main><footer>NAKANO 発表練習ツール Ver.1.0 ／ おすすめ：iPadを横向きに</footer></body></html>
+</main><footer>発表練習トレーナー Ver.1.0 ／ おすすめ：iPadを横向きに</footer></body></html>
