@@ -258,7 +258,10 @@ function render(){
    mk('small',g.place?g.place+'位':g.status==='fallen'?'都落ち':g.status==='foul'?'反則上がり':g.count+'枚'+(live.passed.includes(i)?'・パス':'')));
   $('opponents').append(el);
  });
- const status=[];if(live.revolution)status.push('革命');if(live.jackBack)status.push('11バック');if(live.lockedSuits.length)status.push('しばり '+live.lockedSuits.map(k=>symbols[k]).join(''));if(live.direction===-1)status.push('逆回り');if(live.gekokujou)status.push('下剋上');text('effects',status.join(' ｜ '));
+ const revolution=!!live.revolution,flag=$('revolution-flag');
+ flag.hidden=!revolution;
+ if(revolution)text('revolution-note',live.jackBack?'11バック中は ふつうの強さ':'カードの強さが 逆！');
+ const status=[];if(live.jackBack)status.push('11バック');if(live.lockedSuits.length)status.push('しばり '+live.lockedSuits.map(k=>symbols[k]).join(''));if(live.direction===-1)status.push('逆回り');if(live.gekokujou)status.push('下剋上');text('effects',status.join(' ｜ '));
  $('table-cards').replaceChildren(...(live.table.length?live.table.map(c=>card(c,true)):[mk('span','まだカードはありません')]));
  text('turn',holding?(roomInfo?.message||'通信を待っています。'):done?'この回の対戦が終わりました。':live.turn===me?'あなたの番':p[live.turn]?.name+'の番');
  $('turn').classList.toggle('me-turn',my);
