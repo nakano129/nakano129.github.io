@@ -24,7 +24,7 @@ const options=[
  ['exchange','カード交換','2回戦目から、順位に応じて強い札と弱い札を自動で交換する。']
 ];
 const symbols={S:'♠',H:'♥',D:'♦',C:'♣'}, ranks=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
-const strengths={easy:'かんたん',normal:'ふつう',hard:'むずかしい',hospitality:'接待モード'};
+const strengths={easy:'かんたん',normal:'ふつう',hard:'むずかしい',hospitality:'チートモード'};
 const level=v=>Object.prototype.hasOwnProperty.call(strengths,v)?v:'normal';
 const regularLevel=v=>v==='hospitality'?'normal':level(v);
 const read=k=>{try{return localStorage.getItem('nakano.daifugo.'+k)}catch{return null}};

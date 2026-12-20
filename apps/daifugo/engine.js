@@ -233,7 +233,7 @@ function cpu(s,seat,difficulty='normal'){
 }
 
 
-/* Solo helper: play normally early, then look for a safe way to hand over control. */
+/* Solo cheat mode: play normally early; search legal routes to a player win in the endgame. */
 function hospitality(s,seat,human=0,mayYield=true){
  if(!s.hands||s.turn!==seat||seat===human||!active(s,human))return cpu(s,seat,'easy');
  const choices=(a,i)=>{
@@ -268,7 +268,7 @@ function hospitality(s,seat,human=0,mayYield=true){
  const score=a=>{
   const p=a.players[human],n=a.hands[human].length;
   if(p.status==='foul'||p.status==='fallen')return -8000;
-  if(a.ranking.length||p.place!==null)return 9000-1200*(p.place||a.ranking.indexOf(human)+1);
+  if(a.ranking.length||p.place!==null){const place=p.place||a.ranking.indexOf(human)+1;return place===1?9000:2400-480*(place-2);}
   let value=-22*n-190*a.finished.length;
   if(a.passed.includes(human))value-=10;
   if(a.turn===human){
@@ -300,18 +300,66 @@ function hospitality(s,seat,human=0,mayYield=true){
  };
  const playerCards=s.hands[human].length, ownCards=s.hands[seat].length;
  const options=choices(s,seat);
+ const endgame=playerCards<=8||ownCards<=5;
+ const winningMove=(move,i,a)=>Array.isArray(move.cards)&&move.cards.length===a.hands[i].length;
+ const holdWin=ownCards<=4&&options.every(({move})=>winningMove(move,seat,s));
  const pace=playerCards>7&&ownCards>5?10:4;
  if(mayYield&&s.phase==='play'&&s.table.length&&options.length&&options[0].move.type!=='pass'){
   const pass={type:'pass'},b=simulate(s,seat,pass);
   const allPowerful=options.every(({move,rule})=>move.cards.includes('X')||rule.counter||weight(rule.pattern.rank,inverted(s))>=12);
   const direct=b&&b.turn===human&&analysis(b).most===playerCards;
-  if(direct||playerCards<=6&&allPowerful)options.push({move:pass});
+  if(direct||playerCards<=6&&allPowerful||holdWin)options.push({move:pass});
  }
+ // Compare the standard reply with a plausible alternative. Prefer wins along
+ // the standard line, and discount paths that need an unusual player reply.
+ const branch=(a,actor,primary)=>{
+  const moves=[];
+  if(primary)moves.push(primary);
+  const ranked=choices(a,actor).filter(({move,rule})=>!rule?.foul&&(!primary||move.type!==primary.type||String(move.cards)!==String(primary.cards)))
+    .map(({move,rule})=>{
+     const b=simulate(a,actor,move);if(!b)return null;
+     const cards=move.cards?.length||0,won=b.players[human].place===1;
+     const strengths=rule?weight(rule.pattern.rank,inverted(a)):0;
+     const v=actor===human?
+       (won?4000:0)+cards*17-strengths*1.4+(rule?.cuts?9:0)+(b.turn===human?12:0):
+       (won?4000:0)+cards*6-strengths-(b.players[actor].place!==null&&active(b,human)?120:0)
+       +(b.turn===human?(b.table.length?8:20):0);
+     return {move,v};
+    }).filter(Boolean).sort((x,y)=>y.v-x.v);
+  if(ranked.length)moves.push(ranked[0].move);
+  return moves;
+ };
+ const deeper=(start)=>{
+  let frontier=[{a:start,margin:0}],best=-Infinity,primaryEnds=null;
+  for(let ply=0;ply<11&&frontier.length;ply++){
+   const next=[];
+   for(const {a,margin} of frontier){
+    if(a.phase==='done'||!active(a,human)){
+     const v=score(a)-margin-ply*22;best=Math.max(best,v);if(margin===0)primaryEnds=v;continue;
+    }
+    const actor=a.turn,guess=actor===human?cpu(a,actor,'hard'):nextAlly(a,actor);
+    const turns=(ply<7&&a.hands[actor].length<=8)?branch(a,actor,guess):(guess?[guess]:[]);
+    turns.forEach((m,i)=>{
+     const b=simulate(a,actor,m);if(!b)return;
+     const nextMargin=margin+(i===0?0:actor===human?340:85);
+     const v=score(b)-nextMargin;
+     if(b.players[human].place===1){best=Math.max(best,v-ply*22);if(nextMargin===0)primaryEnds=v-ply*22;}
+     else next.push({a:b,margin:nextMargin,v});
+    });
+   }
+   next.sort((x,y)=>y.v-x.v);
+   const first=next.find(x=>x.margin===0);
+   frontier=first&&next[0]!==first?[first,next[0]]:next.slice(0,2);
+   if(primaryEnds>=8250)break;
+  }
+  for(const x of frontier)best=Math.max(best,x.v||score(x.a));
+  return best===-Infinity?score(start):best+(primaryEnds>=8250?310:0);
+ };
  const quick=options.map(({move,rule})=>{
   const a=simulate(s,seat,move);if(!a)return null;
   const cards=move.cards||[], played=ownCards-a.hands[seat].length;
   const finished=a.players[seat].status==='out';
-  let tempo=Math.min(played,4)*pace-(finished?195:0);
+  let tempo=Math.min(played,4)*pace-(finished?430:0);
   if(move.type==='pass')tempo-=25;
   if(rule){
    tempo-=weight(rule.pattern.rank,inverted(s))*1.25+(cards.includes('X')?9:0);
@@ -321,7 +369,14 @@ function hospitality(s,seat,human=0,mayYield=true){
   return {move,a,tempo,fast:score(a)+tempo};
  }).filter(Boolean).sort((x,y)=>y.fast-x.fast);
  let best=quick[0]?.move||cpu(s,seat,'easy'),high=-Infinity;
- for(const candidate of quick.slice(0,8)){
+ const shortlist=quick.slice(0,endgame?6:8);
+ for(const candidate of shortlist){
+  if(endgame){
+   const outlook=deeper(candidate.a);
+   const total=.65*outlook+.35*(candidate.fast-candidate.tempo)+candidate.tempo;
+   if(total>high){high=total;best=candidate.move;}
+   continue;
+  }
   let a=candidate.a;
   for(let ply=0;ply<7&&a.phase!=='done'&&active(a,human);ply++){
    // Forecast legal replies on copies; the player remains free to choose.
