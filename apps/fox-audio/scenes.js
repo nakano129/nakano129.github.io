@@ -3,6 +3,9 @@
   'use strict';
   const projectRoot=new URL('../../',document.currentScript.src);
   const lookup=Object.create(null);
+  // Per-track gain from FFmpeg loudnorm measurements, targeting -25 LUFS
+  // with -7 dBTP headroom. Original files and the public library are untouched.
+  const trackGain=Object.freeze({"avignon":0.7396,"beethoven-turkish-march":0.7047,"frere-jacques":0.8404,"frog-round":0.8561,"g3-01":0.7244,"g3-02":0.6324,"g3-03":0.749,"g3-04":0.9247,"g3-05":0.7104,"g3-06":0.7354,"g3-07":0.6501,"g3-08":0.6427,"g3-09":1.1054,"g3-10":0.6958,"g3-11":0.666,"g3-12":0.6405,"g3-13":1.0495,"insect-voices":0.7852,"joplin-entertainer":0.778,"little-fox":0.7962,"london-bridge":0.871,"original-results":1.9011,"original-shop":1.845,"original-travel":1.9143,"petzold-minuet":0.7771,"spring-has-come":0.8222});
   for(const [key,[label,file]] of Object.entries(window.FoxMusicCatalog||{})){
     if(/^[a-z0-9-]+\.mp3$/.test(file)) lookup[key]={label,path:'fox-music-preview/assets/music/'+file};
   }
@@ -11,7 +14,7 @@
   for(const [id,label] of Object.entries(labels)) lookup['original-'+id]={label,path:'music-container/assets/audio/bgm/fox-original-'+id+'.mp3'};
   const defaults={travel:'original-travel',shop:'original-shop',results:'original-results'};
   const known=key=>key==='off'||Object.prototype.hasOwnProperty.call(lookup,key);
-  function create({context,bus,enabled,volume,unlock,restore,onChange,get,put}){
+  function create({context,bus,enabled,unlock,restore,onChange,get,put}){
     const choices={};const fields=[];const buttons=[];
     const previews=document.getElementById('fox-bgm-before-status');
     const ingame=document.getElementById('fox-bgm-game-status');
@@ -115,7 +118,7 @@
           const source=ctx.createBufferSource(),gain=ctx.createGain(),t=ctx.currentTime;
           source.buffer=buffer;source.loop=mode==='play';
           const offset=(savedPosition.get(tag)||0)%buffer.duration;
-          gain.gain.setValueAtTime(.00001,t);gain.gain.linearRampToValueAtTime(1,t+.09);
+          gain.gain.setValueAtTime(.00001,t);gain.gain.linearRampToValueAtTime(trackGain[key]||1,t+.09);
           source.connect(gain);gain.connect(target);
           active={source,gain,ctx,tag,mode,duration:buffer.duration,offset,started:t};
           source.onended=()=>{
@@ -125,7 +128,7 @@
             if(mode==='preview')stopPreview();
           };
           source.start(t,offset);
-          status(volume()===0?'BGMの音量が0です。音・演出で変えられます。':'');
+          status('');
         }).catch(()=>{
           if(serial!==token)return;
           failed=tag;

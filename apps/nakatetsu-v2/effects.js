@@ -10,21 +10,28 @@
   let fxBus,bgmBus,track='',timer=0,noteIndex=0,nextNote=0;
   const get=(key,def)=>{try{return localStorage.getItem('foxwest.'+key)??def;}catch{return def;}};
   const put=(key,v)=>{try{localStorage.setItem('foxwest.'+key,v);}catch{}};
-  let bgm=get('bgm','on')==='on',fv=Number(get('fx-volume',60)),bv=Number(get('bgm-volume',30));
+  const clampLevel=n=>Math.max(1,Math.min(10,Math.round(n)));
+  const legacyVolume=Number(get('bgm-volume',30));
+  const savedLevel=get('bgm-level-v1','');
+  let bgm=get('bgm','on')==='on',fv=Number(get('fx-volume',60));
+  let bv=/^(?:[1-9]|10)$/.test(savedLevel)?Number(savedLevel):clampLevel(legacyVolume>0?legacyVolume/10:3);
+  if(!savedLevel&&legacyVolume===0){
+    bgm=false;put('bgm','off');put('bgm-level-v1',String(bv));
+  }
   const songs={travel:[.25,[67,69,71,74,72,71,69,0,67,64,67,69,71,69,67,0],[43,48,45,43]],shop:[.31,[72,0,76,79,77,76,74,0,71,74,77,81,79,77,74,0],[48,53,55,55]],results:[.34,[72,76,79,84,83,0,79,0,77,81,84,86,84,0,81,0],[48,52,53,48]]};
   const shopDialog=el('shop');
   let gamePhase=null;
-  const picker=window.FoxSceneMusic?.create({context:()=>ctx,bus:()=>bgmBus,enabled:()=>bgm,volume:()=>bv,unlock,restore:sync,onChange:sync,get,put});
+  const picker=window.FoxSceneMusic?.create({context:()=>ctx,bus:()=>bgmBus,enabled:()=>bgm,unlock,restore:sync,onChange:sync,get,put});
   const hz=n=>440*2**((n-69)/12);
-  function levels(){if(ctx&&fxBus){fxBus.gain.setTargetAtTime((fv/100)**1.5,ctx.currentTime,.02);bgmBus.gain.setTargetAtTime((bv/100)**1.5,ctx.currentTime,.02);}}
+  function levels(){if(ctx&&fxBus){fxBus.gain.setTargetAtTime((fv/100)**1.5,ctx.currentTime,.02);bgmBus.gain.setTargetAtTime(bv/10,ctx.currentTime,.02);}}
   function sync(){
     clearInterval(timer);timer=0;for(const o of music)try{o.stop();}catch{}music.clear();nextNote=0;
     const useOriginal=picker?picker.sync(track):true;
     if(!useOriginal||!track||!bgm||ctx?.state!=='running'||document.hidden)return;
     const [step,lead,bass]=songs[track];
     const tick=()=>{if(nextNote<ctx.currentTime)nextNote=ctx.currentTime+.035;while(nextNote<ctx.currentTime+.26){
-      let n=lead[noteIndex%lead.length];if(n)tone(nextNote,hz(n),step*.84,.10,'triangle',true);
-      if(noteIndex%2===0)tone(nextNote,hz(bass[(noteIndex>>2)%bass.length]+(noteIndex%4?12:0)),step*1.5,.075,'sine',true);
+      let n=lead[noteIndex%lead.length];if(n)tone(nextNote,hz(n),step*.84,.26,'triangle',true);
+      if(noteIndex%2===0)tone(nextNote,hz(bass[(noteIndex>>2)%bass.length]+(noteIndex%4?12:0)),step*1.5,.195,'sine',true);
       noteIndex++;nextNote+=step;
     }};
     tick();timer=setInterval(tick,95);
@@ -35,7 +42,21 @@
   function jingle(notes){if(ctx?.state!=='running')return;notes.forEach((n,i)=>tone(ctx.currentTime+i*.067,hz(n),.15,.09));}
   const bg=el('bgm-sound');function bgLabel(){bg.textContent=bgm?'BGMあり':'BGMなし';bg.setAttribute('aria-pressed',String(bgm));}
   bgLabel();bg.addEventListener('click',()=>{bgm=!bgm;put('bgm',bgm?'on':'off');bgLabel();if(bgm)unlock();sync();});
-  for(const id of ['fx-volume','bgm-volume']){const control=el(id);control.value=id==='fx-volume'?fv:bv;control.addEventListener('input',()=>{if(id==='fx-volume')fv=Number(control.value);else bv=Number(control.value);put(id,control.value);levels();});}
+  const fxControl=el('fx-volume');fxControl.value=fv;
+  fxControl.addEventListener('input',()=>{fv=Number(fxControl.value);put('fx-volume',fxControl.value);levels();});
+  const bgLevels=Array.from(document.querySelectorAll('[data-bgm-level]'));
+  const bgValues=document.querySelectorAll('[data-bgm-value]');
+  const bgSteps=document.querySelectorAll('[data-bgm-step]');
+  function showLevel(){
+    const label=bv+' / 10';
+    for(const item of bgLevels){item.value=bv;item.setAttribute('aria-valuetext',label);}
+    for(const output of bgValues)output.value=label;
+    for(const button of bgSteps)button.disabled=Number(button.dataset.bgmStep)<0?bv===1:bv===10;
+  }
+  function setLevel(value){bv=clampLevel(value);put('bgm-level-v1',String(bv));showLevel();levels();}
+  for(const item of bgLevels)item.addEventListener('input',()=>setLevel(Number(item.value)));
+  for(const button of bgSteps)button.addEventListener('click',()=>setLevel(bv+Number(button.dataset.bgmStep)));
+  showLevel();
   document.addEventListener('visibilitychange',sync);
   try{
     const saved=localStorage.getItem('nakatetsu.speed');if(valid.has(saved))speed=saved;
