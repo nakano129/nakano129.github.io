@@ -129,7 +129,7 @@ function draw(){
  const [x,y]=xy(pos,n);frag.append(svg('circle',{cx:x*100+50,cy:y*100+50,r:pos===l.s||pos===l.g?38:22,fill:pos===l.s||pos===l.g?'none':'#fff',stroke:'#124d5d','stroke-width':6}));
  board.replaceChildren(frag);
  $('count').textContent=path.length+' / '+remain(l)+' マス';
- $('streak').textContent=session.mode==='online'||session.mode==='speed'?'クリア '+session.times.length:'';
+ $('streak').textContent=session.mode==='online'?(session.roundLabel?session.roundLabel+'　':'')+'クリア '+session.times.length:session.mode==='speed'?'クリア '+session.times.length:'';
 }
 function mayPlay(){return game&&session&&!game.locked&&performance.now()>=session.startAt&&performance.now()<session.expires}
 function failureReason(dest,path,l){const cur=path[path.length-1];if(dest<0||dest>=l.n*l.n||!adjacent(cur,dest,l.n))return '上下左右のとなりに進みます。';if(l.b.includes(dest))return 'そこは、かべです。';if(path.includes(dest))return 'そのマスは、すでに通っています。';if(cur===l.g)return 'ゴールには、さいごに着こう。';return ''}
@@ -237,7 +237,7 @@ setInterval(tick,90);
 $('versus').onclick=()=>{
  stop();if(netClose)netClose();screen('online');
  if(!window.StrokeNet){$('online').textContent='オンライン対戦を読みこめません。';return}
- netClose=StrokeNet.mount($('online'),{ids:diff,verify,start({ids,seconds,delay,onClear}){startSeries('online',ids,seconds,delay,onClear)},end(message){stop();sound('end');dialog('対戦終了',message,'オンライン対戦',{leave:goHome})},back:goHome});
+ netClose=StrokeNet.mount($('online'),{ids:diff,verify,start({ids,seconds,delay,onClear,round,rounds}){startSeries('online',ids,seconds,delay,onClear);session.roundLabel=round+'／'+rounds+'回戦';if(game)draw()},between(title,message){stop();dialog(title,message,'オンライン対戦',{leave:goHome})},end(message){stop();sound('end');dialog('対戦終了',message,'オンライン対戦',{leave:goHome})},back:goHome});
 };
 audioButtons();goHome();
 })();
