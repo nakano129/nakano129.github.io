@@ -20,3 +20,6 @@ button,input,select{font:inherit;color:inherit}button,select,input{border:1px so
 
 /* Larger cards wrap instead of overflowing narrow displays. */
 .cards{gap:.4rem}.card{flex:none;min-width:0}
+
+/* A rank group moves to the next line as a unit, while preserving card size. */
+#hand .hand-rank{display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:.4rem}

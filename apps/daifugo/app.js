@@ -249,7 +249,7 @@ function card(c,onTable,available=false,possible=false){
  if(!onTable){
   if(available)b.append(mk('span',possible?'組める':'出せる','badge'));
   b.disabled=!canAct();b.setAttribute('aria-pressed',String(picked));b.setAttribute('aria-label',(E.pretty(c)||c)+(available?'、出せます':''));
-  b.onclick=()=>{if(!canAct())return;if(picked)selected.delete(c);else selected.add(c);readyAudio();rustle('select');error='';render();for(const ch of $('hand').children)if(ch.dataset.card===c){ch.focus({preventScroll:true});break;}};
+  b.onclick=()=>{if(!canAct())return;if(picked)selected.delete(c);else selected.add(c);readyAudio();rustle('select');error='';render();for(const ch of $('hand').querySelectorAll('[data-card]'))if(ch.dataset.card===c){ch.focus({preventScroll:true});break;}};
   b.dataset.card=c;
  }
  return b;
@@ -299,7 +299,17 @@ function render(){
  const all=my&&play?E.legalPlays(live,me):[];
  const fits=all.filter(g=>[...selected].every(c=>g.includes(c)));
  const avail=new Set(fits.flat()), solo=new Set(fits.filter(g=>g.length===1).flat());
- $('hand').replaceChildren(...cards.map(c=>card(c,false,avail.has(c),!solo.has(c))));
+ // Keep consecutive cards of the same rank together when the hand wraps.
+ const groups=[];
+ for(const c of cards){
+  const rank=c==='X'?'X':c.slice(1);
+  let group=groups[groups.length-1];
+  if(!group||group.dataset.rank!==rank){
+   group=mk('div',null,'hand-rank');group.dataset.rank=rank;groups.push(group);
+  }
+  group.append(card(c,false,avail.has(c),!solo.has(c)));
+ }
+ $('hand').replaceChildren(...groups);
  for(const b of document.querySelectorAll('[data-sort]'))b.setAttribute('aria-pressed',String(sort===b.dataset.sort));
  const res=my?E.check(live,me,{type:live.phase,cards:[...selected]}):{ok:false};
  $('play').disabled=!my||!res.ok;$('pass').disabled=!my||!play||!live.table.length;
