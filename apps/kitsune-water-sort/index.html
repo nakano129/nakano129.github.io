@@ -127,7 +127,10 @@ function paint(){
  by('reset').disabled=false;
  if(window.racing)window.racePaint();
 }
-function setup(n){i=n;volumes=puzzles[i].start.slice();moves=[];movePath=[];chosen=null;var select=by('stage'),g=groups[group(n)];select.textContent='';
+var soloClearTimer=null;
+function hideSoloClear(){if(soloClearTimer!==null){clearTimeout(soloClearTimer);soloClearTimer=null;var b=by('raceClearBanner');b.hidden=true;b.firstElementChild.textContent='';}}
+function showSoloClear(){hideSoloClear();var b=by('raceClearBanner');b.hidden=false;b.firstElementChild.textContent='クリア！';soloClearTimer=setTimeout(hideSoloClear,1200)}
+function setup(n){hideSoloClear();i=n;volumes=puzzles[i].start.slice();moves=[];movePath=[];chosen=null;var select=by('stage'),g=groups[group(n)];select.textContent='';
  for(var k=g.start;k<g.end;k++){var o=document.createElement('option');o.value=String(k);o.textContent='第'+(k+1)+'問'+(cleared[k]?' ✓':'');select.appendChild(o)}select.value=String(n);
  message('水をうつす元のビーカーをえらぼう。');paint()}
 function tap(k){
@@ -139,7 +142,7 @@ function tap(k){
  if(!d){message('ここはいっぱいです。べつのビーカーをえらぼう。');return}
  moves.push(volumes.slice());movePath.push(a*3+k);
  volumes[a]-=d;volumes[k]+=d;chosen=null;
- if(volumes.indexOf(p.goal)>=0){if(window.racing){window.raceClear(movePath);return}cleared[i]=true;try{localStorage.setItem(saveKey,JSON.stringify(cleared))}catch(e){}message('ぴったり！ '+moves.length+'回で '+fmt(p.goal)+' ができたよ。','good')}
+ if(volumes.indexOf(p.goal)>=0){if(window.racing){window.raceClear(movePath);return}cleared[i]=true;try{localStorage.setItem(saveKey,JSON.stringify(cleared))}catch(e){}message('ぴったり！ '+moves.length+'回で '+fmt(p.goal)+' ができたよ。','good');showSoloClear()}
  else if(moves.length===p.limit){message('回数を使い切りました。「1回もどす」で別のうつし方をためそう。','stop')}
  else{message('ABC'[a]+'から'+'ABC'[k]+'へ '+fmt(d)+' うつしたよ。つぎはどこから？')}
  paint();
@@ -152,7 +155,7 @@ for(var k=0;k<3;k++)(function(k){
  jars.push({button:b,cap:b.querySelector('.cap'),capUnits:b.querySelector('.cap-units'),nowUnits:b.querySelector('.now-units'),glass:b.querySelector('.glass'),water:b.querySelector('.water'),amount:b.querySelector('.amount'),hint:b.querySelector('.hint')});
  b.onclick=function(){tap(k)};by('board').appendChild(b);
 })(k);
-by('undo').onclick=function(){if(moves.length&&(!window.racing||window.raceCanPlay())){volumes=moves.pop();movePath.pop();chosen=null;message('1回もどしました。');paint()}};
+by('undo').onclick=function(){if(moves.length&&(!window.racing||window.raceCanPlay())){hideSoloClear();volumes=moves.pop();movePath.pop();chosen=null;message('1回もどしました。');paint()}};
 by('reset').onclick=function(){if(!window.racing||window.raceCanPlay())setup(i)};
 by('next').onclick=function(){if(i<puzzles.length-1){setup(i+1);by('stage').focus()}};
 setup(0);
@@ -390,6 +393,7 @@ counts();
  }
  function hideLanding(){$('landing').hidden=true;$('startNav').hidden=false}
  function home(){
+  hideSoloClear();
   var wasOnline=!$('raceInfo').hidden||!$('raceLobby').hidden, stage=wasOnline?Number($('homeStage').value):i;
   if(wasOnline)toggle();
   $('landing').hidden=false;$('startNav').hidden=true;$('practiceNav').hidden=true;$('boardPane').hidden=true;
