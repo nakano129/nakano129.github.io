@@ -17,7 +17,18 @@
 .race-clear-banner[hidden]{display:none}
 .race-clear-banner strong{padding:.3em .7em;background:#e8fff2;color:#125938;border:4px solid #208555;border-radius:24px;font-size:clamp(38px,10vw,70px);box-shadow:0 12px 36px #0b392e55}
 </style>
-</head>
+<style>
+#boardPane>.goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.7vw,14px);align-items:center}
+#boardPane>.goal>p{grid-column:1;text-align:center;line-height:1.25}
+#boardPane #goalUnits{white-space:normal;overflow-wrap:anywhere}
+#boardPane .move-display{grid-column:2;justify-self:center;margin:0;display:flex;flex-direction:column;gap:5px;align-items:center;width:100%;min-width:0}
+#boardPane .fox-mood{order:0;margin:auto;width:100%;max-width:140px;min-height:0;font-size:.76rem}
+#boardPane .fox-mood svg{width:clamp(60px,10vw,84px);height:auto;aspect-ratio:100/86}
+#boardPane #left{order:1;display:flex;align-items:baseline;justify-content:center;gap:3px;white-space:nowrap;padding:4px 6px;font-size:clamp(.77rem,2.4vw,1.05rem);line-height:1.02;margin:0;color:#0b5367;border:2px solid #8ab8bd}
+#boardPane #left b{font-size:clamp(2rem,6vw,3.4rem);font-variant-numeric:tabular-nums;font-weight:900}
+#boardPane #left[data-urgent="true"]{color:#b23c17;background:#fff0e2;border-color:#db8e59}
+@media(max-width:420px){#boardPane>.goal>p{font-size:.82rem}#boardPane #goal{font-size:1.25rem}#boardPane #goalUnits{font-size:.66rem}}
+</style></head>
 <body>
 <header><div><p>算数のパズル</p><h1>きつねのウォーターソート</h1></div></header>
 <main>
@@ -100,7 +111,7 @@ function paint(){
  var p=puzzles[i], win=volumes.indexOf(p.goal), done=win>=0||moves.length>=p.limit||(window.racing&&!window.raceCanPlay());
  by('goal').textContent=fmt(p.goal);
  by('goalUnits').textContent=equiv(p.goal);
- by('left').textContent='あと '+(p.limit-moves.length)+' 回';
+ by('left').innerHTML='<span>あと</span><b>'+(p.limit-moves.length)+'</b><span>回</span>';by('left').dataset.urgent=String(p.limit-moves.length<=2);
  var left=p.limit-moves.length;
  foxFace(win>=0?'smile':left<=0?'oops':(moves.length>0&&left<=2)?'tense':'worried');
  tabs.forEach(function(t,k){t.setAttribute('aria-current',String(group(i)===k))});
@@ -129,7 +140,7 @@ function paint(){
 }
 var soloClearTimer=null;
 function hideSoloClear(){if(soloClearTimer!==null){clearTimeout(soloClearTimer);soloClearTimer=null;var b=by('raceClearBanner');b.hidden=true;b.firstElementChild.textContent='';}}
-function showSoloClear(){hideSoloClear();var b=by('raceClearBanner');b.hidden=false;b.firstElementChild.textContent='クリア！';soloClearTimer=setTimeout(hideSoloClear,1200)}
+function showSoloClear(){hideSoloClear();var b=by('raceClearBanner');b.hidden=false;b.firstElementChild.textContent='クリア！';soloClearTimer=setTimeout(hideSoloClear,800)}
 function setup(n){hideSoloClear();i=n;volumes=puzzles[i].start.slice();moves=[];movePath=[];chosen=null;var select=by('stage'),g=groups[group(n)];select.textContent='';
  for(var k=g.start;k<g.end;k++){var o=document.createElement('option');o.value=String(k);o.textContent='第'+(k+1)+'問'+(cleared[k]?' ✓':'');select.appendChild(o)}select.value=String(n);
  message('水をうつす元のビーカーをえらぼう。');paint()}
