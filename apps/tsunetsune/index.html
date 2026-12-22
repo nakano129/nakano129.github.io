@@ -4,6 +4,15 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#243830;background:#f5efd9;font:16px/1.5 system-ui,sans-serif}button{font:inherit;cursor:pointer;color:inherit;min-height:44px}button:focus-visible{outline:3px solid #bb4f1e;outline-offset:3px}button:disabled{opacity:.48;cursor:default}main{max-width:1060px;margin:auto;padding:18px clamp(12px,4vw,40px) 24px}header{display:flex;gap:12px;align-items:center;margin-bottom:16px}#logo{width:68px;height:68px;flex:none;background:#ffdf9b;border-radius:22px;border:2px solid #3f5144;padding:7px}h1{font-size:clamp(24px,5vw,42px);margin:0;line-height:1.16}header p{font-size:13px;margin:3px 0 0;color:#51604e;letter-spacing:.06em}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(230px,.8fr);gap:20px;align-items:start}.board-wrap{border:2px solid #30483c;border-radius:20px;background:#dbe6cc;padding:6px;box-shadow:0 4px 0 #b1bfab}#board{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:13px}#board>button{display:grid;place-items:center;background:#fff9e8;border:2px solid transparent;border-radius:13px;min-width:0;min-height:0;padding:0;touch-action:none}#board>button.chosen{background:#ffe49a;border-color:#533613}#board>button:last-of-type{margin:0}#board svg.fox{width:94%;height:94%;pointer-events:none;align-self:center;justify-self:center;transform:translateY(var(--drop,0px));animation:fall .24s cubic-bezier(.24,.91,.44,1) both}@keyframes fall{to{transform:translateY(0)}}#line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}#strand{fill:none;stroke:#5b3813;stroke-linecap:round;stroke-linejoin:round;stroke-width:7;opacity:.9}#gleam{fill:none;stroke:#ffcd4c;stroke-linecap:round;stroke-linejoin:round;stroke-width:3.5}.side{display:grid;gap:9px}.card{background:#fffcf0;border-radius:16px;border:1px solid #d2c6a5;padding:12px}.modes,.buttons{display:flex;gap:6px;flex-wrap:wrap}.modes button,.buttons button, #commit,#ready{border:1px solid #8c9b86;border-radius:10px;padding:6px 10px;background:#fffdf8;font-weight:650}.modes button[aria-pressed=true],#ready,#commit{background:#294e3c;color:#fff;border-color:#294e3c}.net-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}.net-row button,.net-row select,.net-row input{font:inherit;padding:6px 9px;border:2px solid #617866;border-radius:8px;background:#fffdf8;min-height:44px;color:inherit}#net-code{width:10ch;color:#243830;background:#fff;border-color:#243830;font-variant-numeric:tabular-nums}#net-status{font-weight:700}#battlebar{justify-content:space-between}.volume{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:9px}.volume input{width:min(160px,48%);margin:0;min-height:32px}.volume output{min-width:1.5em;font-variant-numeric:tabular-nums}h2{margin:0 0 5px;font-size:18px}.help{margin:0;font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:5px}.stat{background:#edf0e1;border-radius:9px;padding:5px 1px;font-size:12px;font-weight:650}.stat strong{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25}#msg{min-height:3em;margin:5px 0 0;font-weight:700;color:#354c3d}#msg.win{color:#8b3f10}#ready{width:100%}[hidden]{display:none!important}rt{font-size:.55em}.tiny{font-size:12px;color:#55634f}#board[aria-disabled=true]>button{opacity:.75}footer{font-size:12px;margin-top:14px;color:#5b6955}@media(min-width:710px) and (orientation:landscape){.board-wrap{width:min(100%,calc(100vh - 136px));margin:auto}}@media(max-width:709px){main{max-width:520px;padding-top:11px}header{margin-bottom:9px}.layout{grid-template-columns:1fr;gap:9px}#logo{width:48px;height:48px}.side{display:contents}.modecard{grid-row:1}.scorecard{grid-row:2}.board-wrap{grid-row:3}#msg{min-height:1.5em}.board-wrap{width:100%}}@media(prefers-reduced-motion:reduce){#board svg.fox{animation:none;transform:none}}
 </style>
+<style>
+.net-result-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;pointer-events:none}
+.net-result-overlay[hidden]{display:none}
+.net-result-card{pointer-events:auto;text-align:center;width:min(100%,24rem);padding:1rem;background:#fff8e8;color:#533014;border:3px solid #bf742b;border-radius:24px;box-shadow:0 12px 36px #44291666}
+.net-result-card[data-result="win"]{background:#f1fff2;color:#17472c;border-color:#27864d}
+.net-result-card strong{display:block;font-size:clamp(42px,11vw,72px);line-height:1.1}
+.net-result-card p{margin:.7rem 0}
+.net-result-card button{padding:.45rem 1rem}
+</style>
 </head>
 <body><main>
 <header><div id="logo" aria-hidden="true"></div><div><h1>きつねの「ツネツネ」</h1><p>つなげて、ころん。つぎの一手をさがそう。</p></div></header>
@@ -20,7 +29,9 @@
 <div class="card modecard"><div class="modes"><button id="plan" aria-pressed="true">3<ruby>手<rt>て</rt></ruby>チャレンジ</button><button id="speed" aria-pressed="false">60<ruby>秒<rt>びょう</rt></ruby>チャレンジ</button><button id="battle">2人で<ruby>対戦<rt>たいせん</rt></ruby></button></div></div>
 <div class="card scorecard"><div class="stats"><div class="stat">あつめた<strong id="score">0</strong></div><div class="stat"><span id="unit">のこりの手</span><strong id="left">3</strong></div><div class="stat">さいこう<strong id="best">0</strong></div></div><p id="msg" role="status"></p><button id="ready" hidden>60びょう スタート！</button></div>
 <div class="card"><h2>あそびかた</h2><p class="help">おなじしるしのキツネを、となりどうし（ななめもOK）で3ひき<ruby>以上<rt>いじょう</rt></ruby>つなごう。<ruby>指<rt>ゆび</rt></ruby>をはなすと、上のキツネが<ruby>落<rt>お</rt></ruby>ちてくるよ。</p><p class="tiny">3手チャレンジは「はじめから」で同じならびに戻ります。</p><div class="buttons"><button id="restart">はじめから</button><button id="sound" aria-pressed="false">おと：オフ</button><button id="input" aria-pressed="false">なぞる</button><button id="commit" hidden disabled>あつめる</button><button id="cancel" hidden disabled>えらび直す</button></div><label class="volume" for="volume"><ruby>音量<rt>おんりょう</rt></ruby> <input id="volume" type="range" min="0" max="10" step="1" value="3"> <output id="volume-value" for="volume">3</output></label></div>
-</aside></div><footer>暫定版 0.3 ・ ひとり用は通信なし</footer></main>
+</aside></div><div id="net-result-overlay" class="net-result-overlay" hidden><section class="net-result-card" role="region" aria-labelledby="net-result-title">
+<strong id="net-result-title" role="status" aria-live="polite"></strong><p id="net-result-score"></p><button type="button" id="net-result-close">とじる</button>
+</section></div><footer>暫定版 0.3.1 ・ ひとり用は通信なし</footer></main>
 <script>
 /*
 
@@ -241,7 +252,9 @@ const netPrefix='nakano-tsunetsune-v03-', limit=60000, grace=850;
 const netStatus=s=>{$('net-status').textContent=s};
 const roomBusy=b=>{for(const id of ['net-create','net-join','net-code'])$(id).disabled=b;};
 function initialBoard(mode,seed){const next=rng(seed);return {next,cells:mode==='plan'?initial.slice():withMove(Array.from({length:SIZE},next)),score:0,moves:0,done:false,last:-1};}
+function hideNetResult(){$('net-result-overlay').hidden=true;$('net-result-title').textContent='';}
 function netLeave(toLobby){
+ hideNetResult();
  const r=room;room=null;
  if(r){clearInterval(r.heart);for(const t of r.timers)clearTimeout(t);try{r.conn?.close();r.peer?.destroy()}catch{}}
  $('net-start').hidden=true;roomBusy(false);$('battlebar').hidden=true;$('board-layout').hidden=toLobby;$('net-lobby').hidden=!toLobby;
@@ -345,8 +358,13 @@ function showNetResult(r,scores){
  if(room!==r||r.result)return;r.result=true;clearInterval(r.heart);
  const you=scores[r.host?0:1], other=scores[r.host?1:0];
  state.score=you;state.phase='done';path=[];active=last=null;draw();stats();
- message((you===other?'ひきわけ！':you>other?'勝ち！':'対戦おつかれさま！')+' あなた '+you+'ひき／相手 '+other+'ひき',true);
+ const caption=you===other?'ひきわけ！':you>other?'勝ち！':'残念！';
+ const score='あなた '+you+'ひき／相手 '+other+'ひき';
+ const overlay=$('net-result-overlay');overlay.firstElementChild.dataset.result=you===other?'tie':you>other?'win':'loss';
+ overlay.hidden=false;$('net-result-title').textContent=caption;$('net-result-score').textContent=score;
+ message(caption+' '+score,true);
 }
+$('net-result-close').onclick=()=>{hideNetResult();$('net-leave').focus();};
 $('battle').onclick=netOpen;
 $('net-back').onclick=()=>netLeave(false);
 $('net-leave').onclick=()=>{if(room?.result||confirm('対戦をおわりますか？'))netLeave(true)};
