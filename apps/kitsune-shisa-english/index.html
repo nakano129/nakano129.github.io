@@ -7,13 +7,12 @@
 </style></head><body>
 <header><div class="headerInner"><div class="brand">NAKANO LAB. <span style="color:#a94f24">ENGLISH</span></div><span class="edition">Ver.0.2.0 ／ 小学校向け（試験公開）</span></div></header>
 <main class="wrap"><section class="hero"><div><div class="enTitle">KITSUNE &amp; SHISA'S ENGLISH SCHOOL</div><h1>きつねとシーサーの<ruby>英語塾<rt>えいごじゅく</rt></ruby></h1><p>見て、聞いて、えいごで言ってみよう！</p></div><div class="mascots"><figure><img src="fox.svg" alt="きつね">きつね</figure><figure><img src="shisa-front.png" alt="シーサー">シーサー</figure></div></section>
-<nav class="tabs" role="tablist" aria-label="モード"><button role="tab" aria-selected="true" data-mode="dictionary">絵じてん</button><button role="tab" aria-selected="false" data-mode="cards">カード</button><button role="tab" aria-selected="false" data-mode="quiz">聞くクイズ</button><button role="tab" aria-selected="false" data-mode="teacher">先生へ</button><button id="battleLink" class="secondary">対戦</button></nav>
+<nav class="tabs" role="tablist" aria-label="モード"><button role="tab" aria-selected="true" data-mode="dictionary">絵じてん</button><button role="tab" aria-selected="false" data-mode="cards">カード</button><button role="tab" aria-selected="false" data-mode="quiz">聞くクイズ</button><button id="battleLink" class="secondary">対戦</button></nav>
 <div class="filterbar" id="filters" aria-label="ことばのテーマ"></div>
 <div class="speechStatus" id="speechStatus" role="status" aria-live="polite"></div>
 <section class="panel active" id="dictionary"><h1 class="printOnly">きつねの英語絵辞典</h1><div class="tools"><div><h2 id="themeTitle">ことばを さがそう</h2><small id="wordCount"></small></div><div class="controls"><label class="switch"><input type="checkbox" id="showMeaning" checked>日本語を表示</label><button id="printCards">絵カードを印刷</button></div></div><div class="grid" id="words"></div><p class="under">「聞く」で発音、「カード」で例文を見られるよ。絵は端末のピクトグラムを使っています。</p></section>
 <section class="panel" id="cards"><div id="cardStage" class="stage"></div></section>
 <section class="panel" id="quiz"><div class="tools" style="justify-content:flex-end;max-width:800px;margin:8px auto"><label class="switch"><input type="checkbox" id="feedbackSound" checked>正解・不正解の音</label></div><audio id="correctSound" preload="auto" src="sounds/correct.wav"></audio><audio id="incorrectSound" preload="auto" src="sounds/incorrect.wav"></audio><div class="stage" id="quizStage"></div></section>
-<section class="panel" id="teacher"><div class="settingsBox"><h2>先生へ</h2><p>小学校3年生からの英語活動を想定した試作品です。絵と音を結びつけ、短い発話につなげます。</p><h3>授業での使い方</h3><ol><li>テーマを選んで、絵じてんの音声を聞く。</li><li>カードを使って、ペアで英語を言い合う。</li><li>シーサーの聞くクイズ（6問）に挑戦する。</li><li>スポーツなら “What sport do you like?” “I like soccer.” とペアで交流する。</li></ol><h3>テーマ指定リンク</h3><p>上のテーマを選び、下のボタンでそのテーマのURLをコピーできます。指定したテーマを授業で配付できます。</p><button id="linkCopy">テーマ指定URLをコピー</button><p id="copyStatus" class="under" aria-live="polite"></p><h3>データと音声</h3><p>児童の氏名、録音、得点の送信・保存は行いません。クイズ結果は画面内だけです。正誤の効果音は端末内で再生し、クイズの上部でオフにできます。英単語と例文には、同梱の米国英語の合成音声を使用します。端末の読み上げ設定や外部音声サービスに依存しません。</p><div class="notice">学校iPad実機では未検証です。音が出ない場合は端末の音量・ブラウザの音声設定を確認してください。クイズ中に文字ヒントも使えます。学校の端末では通信環境によって対戦接続が難しいことがあります。まずCPU対戦をお試しください。</div></div></section>
 <footer>NAKANO LAB. ／ きつね・シーサーのキャラクターデザイン：本教材オリジナル。 Ver.0.2.0<br>英語絵辞典：6テーマ・36語。ログイン・インストール不要。対戦には通信を使用します。</footer>
 </main><script src="vocabulary.js"></script><script>
 (function(){
@@ -67,7 +66,6 @@ $("words").addEventListener("click",function(e){var b=e.target.closest("button")
 $("quizStage").addEventListener("click",function(e){var b=e.target.closest("button[data-answer]");if(!b||!quiz||quiz.answered)return;var q=quiz.questions[quiz.index];quiz.answered=true;quiz.guess=b.dataset.answer;var correct=quiz.guess===q.id;if(correct)quiz.score++;stopSpeech();playFeedback(correct);renderQuiz();});
 $("showMeaning").onchange=function(){meaning=this.checked;renderDictionary();};
 $("printCards").onclick=function(){window.print();};
-$("linkCopy").onclick=function(){var url=new URL(location.href);url.searchParams.delete("theme");if(selected!=="all")url.searchParams.set("theme",selected);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url.href).then(function(){$("copyStatus").textContent="コピーしました。";},function(){$("copyStatus").textContent=url.href;});}else{$("copyStatus").textContent=url.href;}};
 renderFilters();renderDictionary();
 $("battleLink").onclick=function(){location.href="battle.html"+(selected==="all"?"":"?theme="+encodeURIComponent(selected));};
 })();
