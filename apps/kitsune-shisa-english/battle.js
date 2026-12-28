@@ -2,6 +2,9 @@
 "use strict";
 var $=function(x){return document.getElementById(x);}, data=BattleCore.words(window.KitsuneThemes), byId={};
 data.forEach(function(w){byId[w.id]=w;});
+// Prevent older tabs with different dictionaries joining the same match.
+var dictHash=2166136261;JSON.stringify(window.KitsuneThemes).split("").forEach(function(c){dictHash=Math.imul(dictHash^c.charCodeAt(0),16777619);});
+var dictionaryRoom="english-picture-"+(dictHash>>>0).toString(16);
 var mode="picture",kind="",role=0,room=null,match=null,state=null,chosen=null,renderedKey="",cpuAt=0,rematch=[false,false],waitingReady=false,voiceToken=0,clock=0;
 var audio=$("voice"),sound=$("sound");
 function text(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -62,7 +65,7 @@ function reset(){stopVoice();if(room){room.close();room=null;}match=state=null;c
 function initRoom(isHost){
 reset();kind="online";role=isHost?0:1;show("wait");$("waitTitle").textContent=isHost?"部屋を作る":"部屋に入る";$("waitCode").textContent=isHost?"…":$("roomCode").value;$("ready").disabled=true;waitingReady=false;
 if(!window.NakanoRoom||!window.Peer){status("通信機能を読み込めませんでした。部屋を出てCPU対戦を試せます。");return;}
-room=NakanoRoom.create({namespace:"english-picture",onStatus:function(s){status(s);if(room&&room.code)$("waitCode").textContent=room.code;},onConnected:function(){match=state=null;chosen=null;waitingReady=false;room.ready(false);show("wait");$("ready").disabled=false;$("ready").textContent="準備完了";$("waitTitle").textContent="つながりました！";},onReady:function(){if(role===0)startMatch();},onDisconnected:function(info){stopVoice();match=state=null;chosen=null;waitingReady=false;show("wait");$("ready").disabled=true;status(info.recovering?"通信が切れました。つなぎ直したら新しい対戦を始めます。":"対戦が終了しました。部屋を出てください。");},onMessage:function(m){if(!m||typeof m.type!=="string")return;if(role===0&&match){if(m.type==="answer"&&m.id===match.id&&BattleCore.answer(match,1,m.index,m.choice,now()))publish();if(m.type==="rematch"&&m.id===match.id)markRematch(1);}else if(role===1){if(m.type==="state")receive(m.state);if(m.type==="rematch_wait"&&$("rematchStatus"))$("rematchStatus").textContent="相手が再戦を希望しています。";}}});
+room=NakanoRoom.create({namespace:dictionaryRoom,onStatus:function(s){status(s.indexOf("その部屋は見つかりません")>=0?s+" ふたりともページを読み直してから部屋を作り直してください。":s);if(room&&room.code)$("waitCode").textContent=room.code;},onConnected:function(){match=state=null;chosen=null;waitingReady=false;room.ready(false);show("wait");$("ready").disabled=false;$("ready").textContent="準備完了";$("waitTitle").textContent="つながりました！";},onReady:function(){if(role===0)startMatch();},onDisconnected:function(info){stopVoice();match=state=null;chosen=null;waitingReady=false;show("wait");$("ready").disabled=true;status(info.recovering?"通信が切れました。つなぎ直したら新しい対戦を始めます。":"対戦が終了しました。部屋を出てください。");},onMessage:function(m){if(!m||typeof m.type!=="string")return;if(role===0&&match){if(m.type==="answer"&&m.id===match.id&&BattleCore.answer(match,1,m.index,m.choice,now()))publish();if(m.type==="rematch"&&m.id===match.id)markRematch(1);}else if(role===1){if(m.type==="state")receive(m.state);if(m.type==="rematch_wait"&&$("rematchStatus"))$("rematchStatus").textContent="相手が再戦を希望しています。";}}});
 if(isHost){room.host();$("waitCode").textContent=room.code||"…";}else{if(!room.join($("roomCode").value)){reset();status("6けたの部屋番号を入力してください。");}}
 }
 $("host").onclick=function(){initRoom(true);};$("join").onclick=function(){initRoom(false);};$("leave").onclick=reset;
