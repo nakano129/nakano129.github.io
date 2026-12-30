@@ -19,5 +19,7 @@ window.KitsuneThemes=[
 ["notebook","ノート","📓","This is my notebook."],["pen","ペン","🖊️","I have a pen."],["crayon","クレヨン","🖍️","I use a crayon."]]},
 {id:"numbers",name:"かず",icon:"🔢",words:[
 ["one","いち","1","One apple."],["two","に","2","Two apples."],["three","さん","3","Three apples."],["four","よん","4","Four apples."],["five","ご","5","Five apples."],["six","ろく","6","Six apples."],
-["seven","なな","7","Seven apples."],["eight","はち","8","Eight apples."],["nine","きゅう","9","Nine apples."],["ten","じゅう","10","Ten apples."]]}
+["seven","なな","7","Seven apples."],["eight","はち","8","Eight apples."],["nine","きゅう","9","Nine apples."],["ten","じゅう","10","Ten apples."]]},
+{"id":"weather","name":"てんき","icon":"☀️","words":[["sunny","はれ","☀️","It's sunny."],["cloudy","くもり","☁️","It's cloudy."],["rainy","あめ","☔","It's rainy."],["snowy","ゆき","⛄","It's snowy."],["windy","かぜがつよい","💨","It's windy."],["stormy","あらし","⛈️","It's stormy."]]},
+{"id":"clothes","name":"ふく","icon":"👕","words":[["shirt","シャツ","👕","This is a shirt."],["shorts","たんパン","🩳","These are shorts."],["pants","ズボン","👖","These are pants."],["coat","コート","🧥","This is my coat."],["hat","ぼうし","🎩","I have a hat."],["dress","ワンピース","👗","I like this dress."],["gloves","てぶくろ","🧤","I wear gloves."],["socks","くつした","🧦","These are my socks."],["boots","ブーツ","👢","I wear boots."]]}
 ];
