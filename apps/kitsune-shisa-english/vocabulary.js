@@ -22,4 +22,7 @@ window.KitsuneThemes=[
 ["seven","なな","7","Seven apples."],["eight","はち","8","Eight apples."],["nine","きゅう","9","Nine apples."],["ten","じゅう","10","Ten apples."]]},
 {"id":"weather","name":"てんき","icon":"☀️","words":[["sunny","はれ","☀️","It's sunny."],["cloudy","くもり","☁️","It's cloudy."],["rainy","あめ","☔","It's rainy."],["snowy","ゆき","⛄","It's snowy."],["windy","かぜがつよい","💨","It's windy."],["stormy","あらし","⛈️","It's stormy."]]},
 {"id":"clothes","name":"ふく","icon":"👕","words":[["shirt","シャツ","👕","This is a shirt."],["shorts","たんパン","🩳","These are shorts."],["pants","ズボン","👖","These are pants."],["coat","コート","🧥","This is my coat."],["hat","ぼうし","🎩","I have a hat."],["dress","ワンピース","👗","I like this dress."],["gloves","てぶくろ","🧤","I wear gloves."],["socks","くつした","🧦","These are my socks."],["boots","ブーツ","👢","I wear boots."]]}
+,
+{"id":"body","name":"からだ","icon":"✋","words":[["eye","め","👁️","I have two eyes."],["ear","みみ","👂","This is my ear."],["nose","はな","👃","Touch your nose."],["mouth","くち","👄","Open your mouth."],["hand","て","✋","Raise your hand."],["foot","あし","🦶","This is my foot."],["tooth","は","🦷","This is a tooth."]]},
+{"id":"vehicles","name":"のりもの","icon":"🚌","words":[["car","くるま","🚗","This is a car."],["bus","バス","🚌","I take the bus."],["train","でんしゃ","🚆","I ride a train."],["plane","ひこうき","✈️","I see a plane."],["bicycle","じてんしゃ","🚲","I ride a bicycle."],["boat","ふね","⛵","I see a boat."],["helicopter","ヘリコプター","🚁","Look at the helicopter."],["tractor","トラクター","🚜","This is a tractor."]]}
 ];
