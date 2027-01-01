@@ -12,8 +12,11 @@ function render(){
  $('seek').disabled=!ready;$('seek').max=Math.max(0,tf.length-1);$('seek').value=idx;
  ['back10','back','next','next10','play'].forEach(id=>$(id).disabled=!ready);
  const hasRoom=records.length<6;
- $('startmark').disabled=!canPick||!hasRoom;$('endmark').disabled=!canPick||!hasRoom;
- $('startmark').dataset.expected=String(a===null||b!==null);$('endmark').dataset.expected=String(a!==null&&b===null);
+ const expectStart=a===null||b!==null;
+ $('startmark').disabled=!canPick||!hasRoom||!expectStart;
+ $('endmark').disabled=!canPick||!hasRoom||expectStart;
+ $('startmark').dataset.expected=String(!$('startmark').disabled);
+ $('endmark').dataset.expected=String(!$('endmark').disabled);
  $('frame').textContent=ready?(seekBusy?'移動中…':'コマ '+(idx+1)+' / '+tf.length):'コマ —';$('position').textContent=ready?tf[idx].toFixed(3)+' 秒':'— 秒';
  $('marks').textContent=!hasRoom?'6回分を記録しました。':a===null?'最初の接地開始を指定してください':b===null?'接地開始：'+(a+1)+' コマ目　次は接地終わりを指定':'接地終わり：'+(b+1)+' コマ目　次の接地開始を指定';
  $('resultContact').textContent=b!==null&&a!==null?(tf[b+1]-tf[a]).toFixed(3)+' 秒':lastPair?lastPair.contact.toFixed(3)+' 秒':'— 秒';
