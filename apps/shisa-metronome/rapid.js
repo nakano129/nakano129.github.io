@@ -1,0 +1,18 @@
+(function(){
+'use strict';const $=id=>document.getElementById(id),E=window.RhythmEngine,unlockKey='nakano-rhythm-unlock-v1',bestKey='nakano-rapid-best-v1';
+function read(k){try{return localStorage.getItem(k)}catch(_){return null}}
+function write(k,v){try{localStorage.setItem(k,String(v))}catch(_){}}
+let unlocked=read(unlockKey)==='yes',best=Math.max(0,Number(read(bestKey))||0),busy=false,phase='idle',start=0,count=0,interval=null,active=null,goal=0,maximum=0,bpm=120;
+function refresh(){bpm=+$('bpm').value;maximum=E.perfectScore(bpm);goal=Math.ceil(maximum*.8);$('rapidOpen').disabled=!unlocked||busy;$('rapidOpen').textContent=unlocked?'10秒連打チャレンジ':'🔒 10秒連打チャレンジ';$('unlockInfo').textContent=unlocked?'解禁済み！ おまけモードで遊べます。':'1分間のリズムチャレンジで満点の80%以上を取ると解禁！ '+bpm+' BPM：'+goal.toLocaleString()+' / '+maximum.toLocaleString()+'点'}
+document.addEventListener('rhythmgoal',refresh);document.addEventListener('rhythmbusy',e=>{busy=e.detail;refresh()});document.addEventListener('rhythmfinish',e=>{if(e.detail.eligible&&!unlocked){unlocked=true;write(unlockKey,'yes');$('notice').textContent='おめでとう！10秒連打チャレンジ解禁！';refresh()}});
+function buttons(){$('rapidStart').disabled=phase==='ready'||phase==='playing';$('rapidStop').disabled=phase!=='ready'&&phase!=='playing';$('rapidTap').disabled=phase!=='playing';$('rapidBest').textContent=best}
+function end(){clearInterval(interval);phase='done';active=null;if(count>best){best=count;write(bestKey,best)}$('rapidTime').textContent='0.0';$('rapidStatus').textContent='終了！';$('rapidResult').hidden=false;$('rapidResult').textContent=count+'回　平均 '+(count/10).toFixed(1)+' 回／秒　自己ベスト '+best+'回';buttons()}
+function tick(){let t=performance.now()-start;if(t<0){$('rapidStatus').textContent='開始まで '+Math.max(1,Math.min(3,Math.ceil(-t/1000)));return}if(phase==='ready'){phase='playing';$('rapidStatus').textContent='連打スタート！';buttons()}$('rapidTime').textContent=Math.max(0,Math.ceil((10000-t)/100)/10).toFixed(1);if(t>=10000){$('rapidTap').disabled=true;if(t>=10150)end()}}
+function begin(){if(!unlocked)return;clearInterval(interval);count=0;active=null;phase='ready';start=performance.now()+3000;$('rapidCount').textContent=0;$('rapidTime').textContent='10.0';$('rapidResult').hidden=true;buttons();tick();interval=setInterval(tick,16)}
+function hit(e){if(phase!=='playing')return;let t=e.timeStamp-start;if(t>=0&&t<10000){count++;$('rapidCount').textContent=count}}
+function down(e){if(!e.isPrimary||e.button!==0||active!==null)return;e.preventDefault();active=e.pointerId;hit(e);try{$('rapidTap').setPointerCapture(e.pointerId)}catch(_){}}
+function up(e){if(active===e.pointerId)active=null}
+$('rapidTap').addEventListener('pointerdown',down);for(let t of ['pointerup','pointercancel','lostpointercapture'])$('rapidTap').addEventListener(t,up);$('rapidTap').addEventListener('click',e=>{if(e.detail===0)hit(e)});document.addEventListener('keydown',e=>{if(!$('rapidMain').hidden&&phase==='playing'&&e.code==='Space'){e.preventDefault();if(!e.repeat)hit(e)}});
+function stop(reason='中止しました'){clearInterval(interval);phase='idle';active=null;$('rapidStatus').textContent=reason;buttons()}
+$('rapidOpen').onclick=()=>{if(!unlocked||busy)return;$('rhythmMain').hidden=true;$('rapidMain').hidden=false;$('rapidBest').textContent=best;scrollTo(0,0)};$('rapidBack').onclick=()=>{stop();$('rapidMain').hidden=true;$('rhythmMain').hidden=false;refresh()};$('rapidStart').onclick=begin;$('rapidStop').onclick=()=>stop();document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='ready'||phase==='playing'))stop('画面を離れたため中止しました')});refresh();buttons()
+})();
